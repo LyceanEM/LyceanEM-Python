@@ -1202,6 +1202,7 @@ def freqdomainkernal(
             alpha,
             beta,
         )
+        loss *=point_information[network_index[cu_ray_num, 1] - 1]['reflection_coefficient']
 
         for i in range(1, network_index.shape[1] - 1):
             if network_index[cu_ray_num, i + 1] != 0:
@@ -1212,6 +1213,7 @@ def freqdomainkernal(
                     alpha,
                     beta,
                 )
+                loss *=point_information[network_index[cu_ray_num, i + 1] - 1]['reflection_coefficient']
         ##print("numba-cuda  loss", loss.real, "+", loss.imag, "i")
 
         ray_component[0] *= loss

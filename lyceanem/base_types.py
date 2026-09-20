@@ -110,6 +110,8 @@ scattering_point = np.dtype(
         # permeability of free space 1.25663706212e-6H/m
         ("permittivity", "c8"),
         ("permeability", "c8"),
+        # reflection coefficient
+        ("reflection_coefficient","c8"),
         # electric or magnetic current sources? E if True
         ("Electric", "?"),
     ],
@@ -134,6 +136,8 @@ permittivity : complex
     Permittivity of the medium at the scattering point.
 permeability : complex
     Permeability of the medium at the scattering point.
+reflection_coefficient : complex
+    The reflection coefficient of the scattering point.
 Electric : bool
     Indicates whether the scattering point is an electric source (True) or a magnetic source (False).
 """
