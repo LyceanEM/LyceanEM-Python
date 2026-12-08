@@ -1,30 +1,23 @@
-# .readthedocs.yaml
-# Read the Docs configuration file
-# See https://docs.readthedocs.io/en/stable/config-file/v2.html for details
-
-# Required
+# Read the Docs configuration
+# https://docs.readthedocs.io/en/stable/config-file/v2.html
 version: 2
 
-# Build all formats
-formats: all
-
-# Set the version of Python and other tools you might need
 build:
   os: "ubuntu-lts-latest"
   tools:
     python: "3.12"
-    # You can also specify other tool versions:
-    # nodejs: "16"
-    # rust: "1.55"
-    # golang: "1.17"
+  jobs:
+    post_checkout:
+      # setuptools-scm reads the version from the tags
+      - git fetch --unshallow --tags || true
 
-# Build documentation in the docs/ directory with Sphinx
 sphinx:
   configuration: docs/source/conf.py
 
+formats: all
+
 python:
   install:
-    - requirements: docs/source/requirements.txt
     - method: pip
       path: .
       extra_requirements:

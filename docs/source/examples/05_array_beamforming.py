@@ -1,154 +1,82 @@
-#!/usr/bin/env python
-# coding: utf-8
 """
 Array Beamforming
-======================================================
+==================
 
-This example uses the frequency domain :func:`lyceanem.models.frequency_domain.calculate_farfield` function to predict
-the farfield patterns for a linearly polarised aperture with multiple elements. This is then beamformed to all farfield points using multiple open loop beamforming algorithms to attemp to 'map' out the acheivable beamforming for the antenna array using :func:`lyceanem.electromagnetics.beamforming.MaximumDirectivityMap`.
+How well can the UAV's conformal array steer? This example models the
+pattern of every element on the platform once, then forms a beam towards
+every direction of the grid by three open-loop methods and keeps the best:
+a map of the directivity the array can reach in each direction.
 
-The Steering Efficiency can then be evaluated using :func:`lyceanem.electromagnetics.beamforming.Steering_Efficiency` for the resultant achieved beamforming.
-
+:func:`lyceanem.element_farfields` returns an
+:class:`~lyceanem.ElementPatterns`; any set of weights is then a weighted
+sum, so no further ray tracing is needed [AT §6.2; Mailloux 2017].
 """
 import numpy as np
 
-# %%
-# Setting Farfield Resolution and Wavelength
-# -------------------------------------------
-# LyceanEM uses Elevation and Azimuth to record spherical coordinates, ranging from -180 to 180 degrees in azimuth,
-# and from -90 to 90 degrees in elevation. In order to launch the aperture projection function, the resolution in
-# both azimuth and elevation is required.
-# In order to ensure a fast example, 37 points have been used here for both, giving a total of 1369 farfield points.
-#
-# The wavelength of interest is also an important variable for antenna array analysis, so we set it now for 10GHz,
-# an X band aperture.
+import lyceanem as lem
+from lyceanem import beamforming
 
-az_res = 181
-elev_res = 37
-wavelength = 3e8 / 10e9
+frequency = 10e9
+wavelength = lem.C0 / frequency
 
 # %%
-# Geometries
-# ------------------------
-# In order to make things easy to start, an example geometry has been included within LyceanEM for a UAV, and the
-# mesh structures can be accessed by importing the data subpackage
-import lyceanem.tests.reflectordata as data
+# Elements
+# --------
+# Each aperture point is one element, so the aperture is coarsened to half a
+# wavelength.
 
-import lyceanem.tests.reflectordata as data
-
-body = data.UAV_Demo(wavelength * 0.5)
-array = data.UAV_Demo_Aperture(wavelength * 0.5)
+body, aperture = lem.data.uav_demo(aperture_spacing=wavelength / 2)
+antenna = lem.Antenna(aperture=aperture, structure=body)
+print(f"{len(aperture)} elements")
 
 # %%
+# Element patterns
+# ----------------
+# 2 degrees in azimuth and 5 in elevation, over the whole sphere. The
+# excitation fixes each element's polarisation and amplitude: here the local
+# v direction, normalised to 1 W across the whole array.
 
-import pyvista as pv
+grid = lem.SphericalGrid.regular(az_step_deg=2.0, el_step_deg=5.0)
+elements = lem.element_farfields(antenna, excitation=lem.Uniform((0, 1, 0), frame="local"),
+                                 grid=grid, frequency=frequency)
+print(elements.e_theta.shape, "(element, elevation, azimuth)")
 
-pl = pv.Plotter()
-pl.add_mesh(pv.from_meshio(body), color="green")
-pl.add_mesh(pv.from_meshio(array))
-pl.add_axes()
+# %%
+# One beam
+# --------
+# Weights steer a beam; ``beamform`` applies them. Here wavefront (true time
+# delay) weights steer to azimuth -90 degrees, elevation 20 degrees.
+
+w = beamforming.wavefront_weights(elements.positions, (-90, 20), wavelength=wavelength)
+beam = elements.beamform(w)
+print(f"Wavefront beam: {beam.max_directivity():.1f} dBi towards {beam.peak_direction_deg()}")
+beam.plot(title="Wavefront weights steered to (-90, 20)").show()
+
+# %%
+# The same beam in 3D over the UAV.
+
+pl = lem.plotting.plot_scene(antenna)
+lem.plotting.plot_pattern_3d(beam, dynamic_range_db=25, scale=0.5, opacity=0.8, plotter=pl)
 pl.show()
 
+# %%
+# Equal-gain combining uses each element's own phase towards the target, so
+# it accounts for the platform: shadowing, element orientation and
+# polarisation.
 
-from lyceanem.base_classes import structures, points, antenna_structures
-
-blockers = structures([body])
-aperture = points([array])
-array_on_platform = antenna_structures(blockers, aperture)
+w_egc = beamforming.egc_weights(elements, (-90, 20), component="theta")
+print(f"EGC beam: {elements.beamform(w_egc).max_directivity():.1f} dBi")
 
 # %%
-# Model Farfield Array Patterns
-# -------------------------------
-# The same function is used to predict the farfield pattern of each element in the array, but the variable 'elements'
-# is set as True, instructing the function to return the antenna patterns as 3D arrays arranged with axes element,
-# elevation points, and azimuth points. These can then be beamformed using the desired beamforming algorithm. LyceanEM
-# currently includes two open loop algorithms for phase weights :func:`lyceanem.electromagnetics.beamforming.EGCWeights`,
-# and :func:`lyceanem.electromagnetics.beamforming.WavefrontWeights`
-from lyceanem.models.frequency_domain import calculate_farfield
+# Maximum directivity map
+# -----------------------
+# For every grid direction, the best directivity there from wavefront,
+# EGC-theta or EGC-phi weights. The map uses the Gram matrix of the element
+# patterns for the radiated power, so it never forms the beams on the grid.
 
-desired_E_axis = np.zeros((1, 3), dtype=np.float32)
-desired_E_axis[0, 1] = 1.0
+dmap = beamforming.maximum_directivity_map(elements)
+dmap.plot(dynamic_range_db=30).show()
 
-Etheta, Ephi = calculate_farfield(
-    array_on_platform.export_all_points(),
-    blockers,
-    array_on_platform.excitation_function(desired_e_vector=desired_E_axis),
-    az_range=np.linspace(-180, 180, az_res),
-    el_range=np.linspace(-90, 90, elev_res),
-    wavelength=wavelength,
-    farfield_distance=20,
-    elements=True,
-    project_vectors=False,
-    beta=(2 * np.pi) / wavelength,
-)
-
-
-from lyceanem.electromagnetics.beamforming import MaximumDirectivityMap
-
-az_range = np.linspace(-180, 180, az_res)
-el_range = np.linspace(-90, 90, elev_res)
-num_elements = Etheta.shape[0]
-directivity_map = MaximumDirectivityMap(
-    Etheta.reshape(num_elements, elev_res, az_res),
-    Ephi.reshape(num_elements, elev_res, az_res),
-    array,
-    wavelength,
-    az_range,
-    el_range,
-)
-
-from lyceanem.electromagnetics.beamforming import PatternPlot
-
-az_mesh, elev_mesh = np.meshgrid(az_range, el_range)
-
-PatternPlot(
-    directivity_map[:, :, 2], az_mesh, elev_mesh, logtype="power", plottype="Contour"
-)
-
-
-from lyceanem.electromagnetics.beamforming import Steering_Efficiency
-
-setheta, sephi, setot = Steering_Efficiency(
-    directivity_map[:, :, 0],
-    directivity_map[:, :, 1],
-    directivity_map[:, :, 2],
-    np.radians(np.diff(el_range)[0]),
-    np.radians(np.diff(az_range)[0]),
-    4 * np.pi,
-)
-
-print("Steering Effciency of {:3.1f}%".format(setot))
-
-
-print(
-    "Maximum Directivity of {:3.1f} dBi".format(
-        np.nanmax(10 * np.log10(directivity_map[:, :, 2]))
-    )
-)
-from lyceanem.geometry.targets import spherical_field
-from lyceanem.electromagnetics.beamforming import create_display_mesh
-
-pattern_mesh = spherical_field(az_range, el_range, outward_normals=True)
-pattern_mesh.point_data["D(Total)"] = directivity_map[:, :, 2].ravel()
-display_mesh = create_display_mesh(pattern_mesh, label="D(Total)", dynamic_range=60)
-display_mesh.point_data["D(Total-dBi)"] = 10 * np.log10(
-    display_mesh.point_data["D(Total)"]
-)
-display_mesh.point_data["D(Total-dBi)"][np.isinf(display_mesh.point_data["D(Total-dBi)"])]=-200
-plot_max = 5 * np.ceil(np.nanmax(display_mesh.point_data["D(Total-dBi)"]) / 5)
-
-# %%
-# Visualise the Platform and the Beamformed Pattern
-# ----------
-
-pl = pv.Plotter()
-pl.add_mesh(pv.from_meshio(body), color="green")
-pl.add_mesh(pv.from_meshio(array), color="aqua")
-pl.add_mesh(
-    display_mesh,
-    scalars="D(Total-dBi)",
-    style="points",
-    clim=[plot_max - 60, plot_max],
-)
-pl.add_axes()
-pl.show()
+print(f"Maximum directivity {10 * np.log10(dmap.d_total.max()):.1f} dBi")
+print(f"Steering efficiency {dmap.steering_efficiency(threshold_db=3):.1f}% of the sphere "
+      "within 3 dB of the peak")

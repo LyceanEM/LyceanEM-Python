@@ -1,314 +1,137 @@
-#!/usr/bin/env python
-# coding: utf-8
 """
 Modelling a Physical Channel in the Time Domain
-======================================================
+================================================
 
-This example uses the frequency domain :func:`lyceanem.models.time_domain.calculate_scattering` function to
-predict the time domain response for a given excitation signal and environment included in the model.
-This model allows for a very wide range of antennas and antenna arrays to be considered, but for simplicity only horn
-antennas will be included in this example. The simplest case would be a single source point and single receive point,
-rather than an aperture antenna such as a horn.
+The two-horn channel of the previous example driven by a chirp: received
+waveforms as the plate turns, a time-of-flight map, and the frequency
+response recovered from the waveforms.
 
+:func:`lyceanem.time_domain.scattering` takes the excitation waveform,
+models the channel at every FFT frequency in the waveform's band in one
+sweep (rays are traced once and shared by every frequency), and returns the
+real fields :math:`e(t)` at the receiver by inverse FFT [AEE §1.4].
 """
-
 import numpy as np
+from scipy.signal import chirp
+
+import lyceanem as lem
 
 # %%
-# Frequency and Mesh Resolution
-# ------------------------------
-#
-sampling_freq = 23e9
-model_time = 1e-7
-num_samples = int(model_time * (sampling_freq))
+# Sampling
+# --------
+# 23 GHz sampling and a 40 ns record (LyceanEM 0.1 used 100 ns; the longest
+# path here takes about 14 ns, so 40 ns holds every arrival and the pulse,
+# and the NumPy engine needs fewer frequencies). The geometry is meshed at
+# half a wavelength at 10 GHz, the top of the chirp.
 
-# simulate receiver noise
-bandwidth = 8e9
-kb = 1.38065e-23
-receiver_impedence = 50
-thermal_noise_power = 4 * kb * 293.15 * receiver_impedence * bandwidth
-noise_power = -80  # dbw
-mean_noise = 0
-
-model_freq = 10e9
-wavelength = 3e8 / model_freq
+sample_rate = 23e9
+record = 40e-9
+num_samples = int(record * sample_rate)
+model_frequency = 10e9
+wavelength = lem.C0 / model_frequency
 
 # %%
-# Setup transmitters and receivers
-# -----------------------------------
-#
-import lyceanem.geometry.targets as TL
-import lyceanem.geometry.geometryfunctions as GF
+# Geometry
+# --------
+# As in the frequency-domain example, with the transmitter at 2.695 m and
+# the receiver at 1.427 m.
 
-transmit_horn_structure, transmitting_antenna_surface_coords = TL.meshedHorn(
-    58e-3, 58e-3, 128e-3, 2e-3, 0.21, wavelength * 0.5
-)
-receive_horn_structure, receiving_antenna_surface_coords = TL.meshedHorn(
-    58e-3, 58e-3, 128e-3, 2e-3, 0.21, wavelength * 0.5
-)
+horn_body, horn_aperture = lem.mesh.horn(58e-3, 58e-3, 128e-3, wall=2e-3, flare_deg=12.0,
+                                         spacing=wavelength / 2)
+tx_pose = lem.Pose.from_euler(x_deg=90).rotated(z_deg=-90).translated((2.695, 0, 0))
+rx_pose = lem.Pose.from_euler(x_deg=90).translated((0, 1.427, 0))
+transmitter = lem.Antenna(aperture=horn_aperture, pose=tx_pose)
+receiver_points = horn_aperture.transformed(rx_pose)
+horn_bodies = [horn_body.transformed(tx_pose), horn_body.transformed(rx_pose)]
+
+plate = lem.mesh.plate(0.3, 0.3, spacing=wavelength / 2)
+plate_base = lem.Pose.from_euler(y_deg=90).translated((29e-3, 0, 0))
 
 # %%
-# Position Transmitter
-# ----------------------
-# rotate the transmitting antenna to the desired orientation, and then translate to final position.
-# :func:`lyceanem.geometry.geometryfunctions.translate_mesh`, :func:`lyceanem.geometry.geometryfunctions.mesh_rotate` and :func:`lyceanem.geometry.geometryfunctions.mesh_transform` are included, allowing translation, rotation, and transformation of the meshio objects as required.
-#
-rotation_vector1 = np.radians(np.asarray([90.0, 0.0, 0.0]))
-rotation_vector2 = np.radians(np.asarray([0.0, 0.0, -90.0]))
+# Excitation waveform
+# -------------------
+# A 5 ns linear chirp from 2 to 10 GHz with a little noise, scaled for
+# 10 mW into 50 ohms. The waveform multiplies the aperture field of the
+# excitation, here vertical polarisation normalised to 1 W, so the chirp
+# amplitude sets the radiated power.
 
+rng = np.random.default_rng(0)
+pulse_time = 5e-9
+t_pulse = np.arange(int(pulse_time * sample_rate)) / sample_rate
+impedance = 50.0
+v_peak = np.sqrt(2 * 0.01 * impedance)
+signal = v_peak * chirp(t_pulse, f0=2e9, t1=pulse_time, f1=10e9, method="linear")
+signal = signal + rng.normal(0, 1e-4, len(signal))
+excitation = lem.Uniform((0, 1, 0), power=1.0, frame="local")
 
-transmit_horn_structure = GF.mesh_rotate(transmit_horn_structure, rotation_vector1)
-transmit_horn_structure = GF.mesh_rotate(transmit_horn_structure, rotation_vector2)
-transmit_horn_structure = GF.mesh_translate(
-    transmit_horn_structure, np.asarray([2.695, 0, 0])
-)
-transmitting_antenna_surface_coords = GF.mesh_rotate(
-    transmitting_antenna_surface_coords, rotation_vector1
-)
-transmitting_antenna_surface_coords = GF.mesh_rotate(
-    transmitting_antenna_surface_coords, rotation_vector2
-)
-transmitting_antenna_surface_coords = GF.mesh_translate(
-    transmitting_antenna_surface_coords, np.asarray([2.695, 0, 0])
-)
 # %%
-# Position Receiver
+# Rotating the plate
 # ------------------
-# rotate the receiving horn to desired orientation and translate to final position.
+# Every 2 degrees from 0 to 90. One Solver keeps the engine; each call
+# traces its rays once for all 320 frequencies in the 2-10 GHz band.
 
+solver = lem.Solver()
+angles = np.linspace(0, 90, 46)
+e = np.zeros((len(angles), num_samples, 3))
+for i, a in enumerate(angles):
+    env = lem.Environment(blockers=horn_bodies,
+                          scatterers=[plate.transformed(plate_base.rotated(z_deg=a))])
+    series = lem.time_domain.scattering(
+        transmitter, receiver_points, excitation=excitation, signal=signal,
+        sample_rate=sample_rate, num_samples=num_samples, band=(2e9, 10e9),
+        environment=env, scattering=1, solver=solver)
+    e[i] = series.integrated() / horn_aperture.areas.sum()     # mean field over the aperture
 
-receive_horn_structure = GF.mesh_rotate(receive_horn_structure, rotation_vector1)
-receive_horn_structure = GF.mesh_translate(
-    receive_horn_structure, np.asarray([0, 1.427, 0])
-)
-receiving_antenna_surface_coords = GF.mesh_rotate(
-    receiving_antenna_surface_coords, rotation_vector1
-)
-receiving_antenna_surface_coords = GF.mesh_translate(
-    receiving_antenna_surface_coords, np.asarray([0, 1.427, 0])
-)
-
-# %%
-# Create Scattering Plate
-# --------------------------
-# Create a Scattering plate a source of multipath reflections
-
-reflectorplate, scatter_points = TL.meshedReflector(
-    0.3, 0.3, 6e-3, wavelength * 0.5, sides="front"
-)
-position_vector = np.asarray([29e-3, 0.0, 0])
-rotation_vector1 = np.radians(np.asarray([0.0, 90.0, 0.0]))
-scatter_points = GF.mesh_rotate(scatter_points, rotation_vector1)
-reflectorplate = GF.mesh_rotate(reflectorplate, rotation_vector1)
-reflectorplate = GF.mesh_translate(reflectorplate, position_vector)
-scatter_points = GF.mesh_translate(scatter_points, position_vector)
-
+times = series.times
+print(f"{len(series.frequencies)} frequencies modelled from "
+      f"{series.frequencies[0] / 1e9:.2f} to {series.frequencies[-1] / 1e9:.2f} GHz")
 
 # %%
-# Specify Reflection Angle
-# --------------------------
-# Rotate the scattering plate to the optimum angle for reflection from the transmitting to receiving horn
+# Receiver noise is added to the received waveforms.
 
-plate_orientation_angle = 45.0
-
-rotation_vector = np.radians(np.asarray([0.0, 0.0, plate_orientation_angle]))
-scatter_points = GF.mesh_rotate(scatter_points, rotation_vector)
-reflectorplate = GF.mesh_rotate(reflectorplate, rotation_vector)
-from lyceanem.base_classes import structures
-
-blockers = structures([reflectorplate, receive_horn_structure, transmit_horn_structure])
-
+e = e + rng.normal(0, 1e-5, e.shape)
 
 # %%
-# Visualise the Scene Geometry
-# ------------------------------
+# Time of flight
+# --------------
+# Received power in the vertical (z) field against plate angle and time. The
+# line-of-sight arrival comes first; the plate reflection follows and is
+# strongest at the specular angle.
 
-import pyvista as pv
+# :func:`lyceanem.plotting.plot_map` draws any 2D array over two axes; here
+# the first 30 ns of the record.
 
-
-## plot the mesh
-plotter = pv.Plotter()
-plotter.add_mesh(pv.from_meshio(reflectorplate), color="white", show_edges=True)
-plotter.add_mesh(pv.from_meshio(receive_horn_structure), color="blue", show_edges=True)
-plotter.add_mesh(pv.from_meshio(transmit_horn_structure), color="red", show_edges=True)
-plotter.add_axes_at_origin()
-plotter.show()
-
-# %%
-# Specify desired Transmit Polarisation
-# --------------------------------------
-# The transmit polarisation has a significant effect on the channel characteristics. In this example the transmit horn will be vertically polarised, (e-vector aligned with the z direction)
-
-desired_E_axis = np.zeros((1, 3), dtype=np.float32)
-desired_E_axis[0, 1] = 1.0
+p = 10 * np.log10(e[..., 2] ** 2 / impedance + 1e-30)
+first = times <= 30e-9
+lem.plotting.plot_map(angles - 45, times[first] * 1e9, (p - p.max())[:, first].T,
+                      x_label="Plate angle from specular (deg)", y_label="Time of flight (ns)",
+                      scalar_label="Received power (dB)", clim=(-80, 0),
+                      title="Received power vs time for a rotating plate").show()
 
 # %%
-# Time Domain Scattering
+# Frequency response at 10 GHz
 # ----------------------------
-#
-import scipy.signal as sig
-import lyceanem.models.time_domain as TD
-from lyceanem.base_classes import structures
+# Dividing the received spectrum by the excitation spectrum gives the
+# transfer function. A frequency-domain run at 10 GHz gives the same
+# numbers directly; the two agree because both are the same model.
 
+freqs = np.fft.rfftfreq(num_samples, 1 / sample_rate)
+k = int(np.argmin(np.abs(freqs - model_frequency)))
+S = np.fft.rfft(signal, num_samples)[k]
+H = np.fft.rfft(e, axis=1)[:, k, :] / S
 
-angle_values = np.linspace(0, 90, 91)
-angle_increment = np.diff(angle_values)[0]
-responsex = np.zeros((len(angle_values)), dtype="complex")
-responsey = np.zeros((len(angle_values)), dtype="complex")
-responsez = np.zeros((len(angle_values)), dtype="complex")
+direct = np.array([solver.scattering(
+    transmitter, receiver_points, excitation=excitation, frequency=freqs[k],
+    environment=lem.Environment(blockers=horn_bodies,
+                                scatterers=[plate.transformed(plate_base.rotated(z_deg=a))]),
+    scattering=1).integrated() / horn_aperture.areas.sum() for a in angles[::5]])
 
-plate_orientation_angle = -45.0
-
-rotation_vector = np.radians(
-    np.asarray([0.0, 0.0, plate_orientation_angle + angle_increment])
-)
-scatter_points = GF.mesh_rotate(scatter_points, rotation_vector)
-reflectorplate = GF.mesh_rotate(reflectorplate, rotation_vector)
-
-wake_times = np.zeros((len(angle_values)))
-Ex = np.zeros((len(angle_values), num_samples))
-Ey = np.zeros((len(angle_values), num_samples))
-Ez = np.zeros((len(angle_values), num_samples))
-
-for angle_inc in range(len(angle_values)):
-    rotation_vector = np.radians(np.asarray([0.0, 0.0, angle_increment]))
-    scatter_points = GF.mesh_rotate(scatter_points, rotation_vector)
-    reflectorplate = GF.mesh_rotate(reflectorplate, rotation_vector)
-    blockers = structures(
-        [reflectorplate, transmit_horn_structure, receive_horn_structure]
-    )
-    pulse_time = 5e-9
-    output_power = 0.01  # dBwatts
-    powerdbm = 10 * np.log10(output_power) + 30
-    v_transmit = ((10 ** (powerdbm / 20)) * receiver_impedence) ** 0.5
-    output_amplitude_rms = v_transmit / (1 / np.sqrt(2))
-    output_amplitude_peak = v_transmit
-
-    desired_E_axis = np.zeros((1, 3), dtype=np.float32)
-    desired_E_axis[0, 1] = 1.0
-    noise_volts_peak = (10 ** (noise_power / 10) * receiver_impedence) * 0.5
-
-    excitation_signal = output_amplitude_rms * sig.chirp(
-        np.linspace(0, pulse_time, int(pulse_time * sampling_freq)),
-        model_freq - bandwidth,
-        pulse_time,
-        model_freq,
-        method="linear",
-        phi=0,
-        vertex_zero=True,
-    ) + np.random.normal(mean_noise, noise_volts_peak, int(pulse_time * sampling_freq))
-    (
-        Ex[angle_inc, :],
-        Ey[angle_inc, :],
-        Ez[angle_inc, :],
-        wake_times[angle_inc],
-    ) = TD.calculate_scattering(
-        transmitting_antenna_surface_coords,
-        receiving_antenna_surface_coords,
-        excitation_signal,
-        blockers,
-        desired_E_axis,
-        scatter_points=scatter_points,
-        wavelength=wavelength,
-        scattering=1,
-        elements=False,
-        sampling_freq=sampling_freq,
-        num_samples=num_samples,
-        beta=(2 * np.pi) / wavelength,
-    )
-
-    noise_volts = np.random.normal(mean_noise, noise_volts_peak, num_samples)
-    Ex[angle_inc, :] = Ex[angle_inc, :] + noise_volts
-    Ey[angle_inc, :] = Ey[angle_inc, :] + noise_volts
-    Ez[angle_inc, :] = Ez[angle_inc, :] + noise_volts
-
-
-# %%
-# Plot Normalised Response
-# ----------------------------
-# Using matplotlib, plot the results
-
-
-import matplotlib.pyplot as plt
-
-time_index = np.linspace(0, model_time * 1e9, num_samples)
-time, anglegrid = np.meshgrid(time_index[:1801], angle_values - 45)
-norm_max = np.nanmax(
-    np.array(
-        [
-            np.nanmax(10 * np.log10((Ex**2) / receiver_impedence)),
-            np.nanmax(10 * np.log10((Ey**2) / receiver_impedence)),
-            np.nanmax(10 * np.log10((Ez**2) / receiver_impedence)),
-        ]
-    )
-)
-
-fig2, ax2 = plt.subplots(constrained_layout=True)
-origin = "lower"
-# Now make a contour plot with the levels specified,
-# and with the colormap generated automatically from a list
-# of colors.
-
-levels = np.linspace(-80, 0, 41)
-
-CS = ax2.contourf(
-    anglegrid,
-    time,
-    10 * np.log10((Ez[:, :1801] ** 2) / receiver_impedence) - norm_max,
-    levels,
-    origin=origin,
-    extend="both",
-)
-cbar = fig2.colorbar(CS)
-cbar.ax.set_ylabel("Received Power (dBm)")
-
-ax2.set_ylim(0, 30)
-ax2.set_xlim(-45, 45)
-
-ax2.set_xticks(np.linspace(-45, 45, 7))
-ax2.set_yticks(np.linspace(0, 30, 16))
-
-ax2.set_xlabel("Rotation Angle (degrees)")
-ax2.set_ylabel("Time of Flight (ns)")
-ax2.set_title("Received Power vs Time for rotating Plate (24GHz)")
-
-from scipy.fft import fft, fftfreq
-import scipy
-
-xf = fftfreq(len(time_index), 1 / sampling_freq)[: len(time_index) // 2]
-frequency_index = np.where(xf == model_freq)
-input_signal = excitation_signal * (output_amplitude_peak)
-inputfft = fft(input_signal)
-input_freq = fftfreq(120, 1 / sampling_freq)[:60]
-freqfuncabs = scipy.interpolate.interp1d(input_freq, np.abs(inputfft[:60]))
-freqfuncangle = scipy.interpolate.interp1d(input_freq, np.angle(inputfft[:60]))
-newinput = freqfuncabs(xf[frequency_index]) * np.exp(freqfuncangle(xf[frequency_index]))
-Exf = fft(Ex)
-Eyf = fft(Ey)
-Ezf = fft(Ez)
-
-# %%
-# Frequency Specific Results
-# -------------------------------
-# The time of flight plot is useful to displaying the output of the model, giving a understanding about what is
-# physically happening in the channel, but to get an idea of the behaviour in the frequency domain we need to use a
-# fourier transform to move from time and voltages to frequency.
-
-s21x = 20 * np.log10(np.abs(Exf[:, frequency_index] / newinput)).ravel()
-s21y = 20 * np.log10(np.abs(Eyf[:, frequency_index] / newinput)).ravel()
-s21z = 20 * np.log10(np.abs(Ezf[:, frequency_index] / newinput)).ravel()
-tdangles = np.linspace(-45, 45, 91)
-fig, ax = plt.subplots()
-ax.plot(tdangles, s21x - np.nanmax(s21z), label="Ex")
-ax.plot(tdangles, s21y - np.nanmax(s21z), label="Ey")
-ax.plot(tdangles, s21z - np.nanmax(s21z), label="Ez")
-plt.xlabel("$\\theta_{N}$ (degrees)")
-plt.ylabel("Normalised Level (dB)")
-ax.set_ylim(-60.0, 0)
-ax.set_xlim(np.min(angle_values) - 45, np.max(angle_values) - 45)
-ax.set_xticks(np.linspace(np.min(angle_values) - 45, np.max(angle_values) - 45, 19))
-ax.set_yticks(np.linspace(-60, 0.0, 21))
-legend = ax.legend(loc="upper right", shadow=True)
-plt.grid()
-plt.title("$S_{21}$ at 16GHz")
-plt.show()
+level = 20 * np.log10(np.abs(H) + 1e-30)
+top = level[:, 2].max()
+lem.plotting.line_chart(
+    angles - 45,
+    {f"{name} (from waveforms)": level[:, c] - top for c, name in enumerate(("Ex", "Ey", "Ez"))},
+    points={"Ez (frequency domain)":
+            (angles[::5] - 45, 20 * np.log10(np.abs(direct[:, 2])) - top)},
+    x_label="Plate angle from specular (deg)", y_label="Normalised level (dB)",
+    x_range=(-45, 45), y_range=(-60, 2), title=f"S21 at {freqs[k] / 1e9:.2f} GHz").show()

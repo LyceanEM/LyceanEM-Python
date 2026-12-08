@@ -1,133 +1,86 @@
-#!/usr/bin/env python
-# coding: utf-8
 """
 Modelling a Coherently Polarised Aperture
-======================================================
+==========================================
 
-This example uses the frequency domain :func:`lyceanem.models.frequency_domain.calculate_farfield` function to predict
-the farfield pattern for a linearly polarised aperture. This could represent an antenna array without any beamforming
-weights.
+The far-field pattern of the UAV's conformal aperture with every point
+excited in phase and with the same local polarisation: an array without
+beamforming weights. The UAV body blocks the aperture's radiation.
 
-
+:func:`lyceanem.farfield` returns a :class:`~lyceanem.FarfieldPattern`
+holding :math:`E_\\theta` and :math:`E_\\phi` on the grid; directivity,
+radiated power and plots are methods of the result.
 """
-import copy
-
 import numpy as np
-
-# %%
-# Setting Farfield Resolution and Wavelength
-# -------------------------------------------
-# LyceanEM uses Elevation and Azimuth to record spherical coordinates, ranging from -180 to 180 degrees in azimuth,
-# and from -90 to 90 degrees in elevation. In order to launch the aperture projection function, the resolution in
-# both azimuth and elevation is requried.
-# In order to ensure a fast example, 37 points have been used here for both, giving a total of 1369 farfield points.
-#
-# The wavelength of interest is also an important variable for antenna array analysis, so we set it now for 10GHz,
-# an X band aperture.
-
-az_res = 181
-elev_res = 181
-wavelength = 3e8 / 10e9
-
-# %%
-# Geometries
-# ------------------------
-# In order to make things easy to start, an example geometry has been included within LyceanEM for a UAV, and the
-# triangle structures can be accessed by importing the data subpackage
-import lyceanem.tests.reflectordata as data
-
-body = data.UAV_Demo(wavelength * 0.5)
-array = data.UAV_Demo_Aperture(wavelength * 0.5)
-
-
-# %%
-# ----------
-
-from lyceanem.base_classes import structures, points, antenna_structures
-
-blockers = structures([body])
-aperture = points([array])
-array_on_platform = antenna_structures(blockers, aperture)
-from lyceanem.models.frequency_domain import calculate_farfield
-
-
 import pyvista as pv
 
-# %%
-# Visualising the Platform and Array
-# ----------
+import lyceanem as lem
 
-pl = pv.Plotter()
-pl.add_mesh(pv.from_meshio(body), color="green")
-pl.add_mesh(pv.from_meshio(array))
-pl.add_axes()
+frequency = 10e9
+wavelength = lem.C0 / frequency
+
+body, aperture = lem.data.uav_demo(aperture_spacing=wavelength / 2)
+antenna = lem.Antenna(aperture=aperture, structure=body)
+
+# %%
+# Excitation
+# ----------
+# ``Uniform`` gives every point the same field. With ``frame="local"`` the
+# polarisation is given in each point's (u, v, n) frame, so it follows the
+# curved surface; (0, 1, 0) is the v direction. This is what LyceanEM 0.1's
+# ``excitation_function`` did by default. The aperture carries 1 W.
+
+excitation = lem.Uniform(polarisation=(0, 1, 0), power=1.0, frame="local")
+
+# %%
+# Far field
+# ---------
+# ``SphericalGrid.regular(3.0)`` covers the whole sphere every 3 degrees.
+# With no radius the pattern is the true far field.
+
+grid = lem.SphericalGrid.regular(3.0)
+pattern = lem.farfield(antenna, excitation=excitation, grid=grid, frequency=frequency)
+
+print(f"E_theta shape {pattern.e_theta.shape} (elevation x azimuth)")
+print(f"Peak directivity {pattern.max_directivity():.1f} dBi "
+      f"towards (az, el) = {pattern.peak_direction_deg()} deg")
+print(f"Radiated power {pattern.radiated_power():.3f} W of the 1 W aperture power")
+
+# %%
+# About half of the power is missing because the aperture wraps round the
+# nose: rays from points facing the body are blocked, and with
+# ``scattering=0`` blocked rays are simply dropped. ``scattering=1`` would add
+# the body's reflections, at the cost of sampling all 11,886 triangles.
+
+# %%
+# Plots
+# -----
+
+# Every plotting function returns a PyVista plotter; ``show()`` opens it.
+
+pattern.plot(dynamic_range_db=40).show()
+
+# %%
+# The two polarisations side by side: pass a subplot of one plotter.
+
+pl = pv.Plotter(shape=(1, 2), window_size=(1400, 500))
+pl.subplot(0, 0)
+lem.plotting.plot_pattern(pattern, component="theta", plotter=pl, title="E_theta directivity")
+pl.subplot(0, 1)
+lem.plotting.plot_pattern(pattern, component="phi", plotter=pl, title="E_phi directivity")
 pl.show()
 
 # %%
-# ----------
+# The pattern in 3D over the UAV: ``scale`` sets how far out the peak is
+# drawn (here 0.6 m, a little beyond the wing tips).
 
-desired_E_axis = np.zeros((1, 3), dtype=np.float32)
-desired_E_axis[0, 1] = 1.0
-
-Etheta, Ephi = calculate_farfield(
-    array_on_platform.export_all_points(),
-    array_on_platform.export_all_structures(),
-    array_on_platform.excitation_function(
-        desired_e_vector=desired_E_axis, wavelength=wavelength, transmit_power=1.0
-    ),
-    az_range=np.linspace(-180, 180, az_res),
-    el_range=np.linspace(-90, 90, elev_res),
-    wavelength=wavelength,
-    farfield_distance=20,
-    project_vectors=False,
-    beta=(2 * np.pi) / wavelength,
-)
-
-# %%
-# Storing and Manipulating Antenna Patterns
-# ---------------------------------------------
-# The resultant antenna pattern can be stored in :class:`lyceanem.base.antenna_pattern` as it has been modelled as one
-# distributed aperture, the advantage of this class is the integrated display, conversion and export functions. It is
-# very simple to define, and save the pattern, and then display with a call
-# to :func:`lyceanem.base.antenna_pattern.display_pattern`. This produces 3D polar plots which can be manipulated to
-# give a better view of the whole pattern, but if contour plots are required, then this can also be produced by passing
-# plottype='Contour' to the function.
-
-from lyceanem.base_classes import antenna_pattern
-
-UAV_Static_Pattern = antenna_pattern(
-    azimuth_resolution=az_res, elevation_resolution=elev_res
-)
-UAV_Static_Pattern.pattern[:, :, 0] = Etheta.reshape(elev_res, az_res)
-UAV_Static_Pattern.pattern[:, :, 1] = Ephi.reshape(elev_res, az_res)
-
-UAV_Static_Pattern.display_pattern(desired_pattern="Power")
-
-UAV_Static_Pattern.display_pattern(plottype="Contour")
-
-pattern_mesh = UAV_Static_Pattern.pattern_mesh()
-
-from lyceanem.electromagnetics.beamforming import create_display_mesh
-from lyceanem.electromagnetics.emfunctions import Directivity
-pattern_mesh=Directivity(pattern_mesh)
-display_mesh = create_display_mesh(pattern_mesh, label="D(Total)", dynamic_range=60)
-display_mesh.point_data["D(Total-dBi)"] = 10 * np.log10(
-    display_mesh.point_data["D(Total)"]
-)
-display_mesh.point_data["D(Total-dBi)"][np.isinf(display_mesh.point_data["D(Total-dBi)"])]=-200
-plot_max = 5 * np.ceil(np.nanmax(display_mesh.point_data["D(Total-dBi)"]) / 5)
-
-# %%
-# Visualise the Platform and the resultant Pattern
-# ----------
-
-
-pl = pv.Plotter()
-pl.add_mesh(pv.from_meshio(body), color="green")
-pl.add_mesh(pv.from_meshio(array), color="aqua")
-pl.add_mesh(
-    display_mesh, scalars="D(Total-dBi)", clim=[plot_max - 60, plot_max],opacity=0.5
-)
-pl.add_axes()
+pl = lem.plotting.plot_scene(antenna)
+lem.plotting.plot_pattern_3d(pattern, dynamic_range_db=30, scale=0.6, opacity=0.8, plotter=pl)
 pl.show()
 
+# %%
+# Export
+# ------
+# ``pattern.to_pyvista()`` gives the 3D pattern surface as a PyVista
+# dataset (``.save("pattern.vts")`` for ParaView); ``pattern.to_meshio()``
+# gives the grid as points on a sphere with E(theta), E(phi) and D(Total)
+# point data, the format LyceanEM 0.1 used.

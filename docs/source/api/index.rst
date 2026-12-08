@@ -1,0 +1,149 @@
+API reference
+=============
+
+Everything public is importable from ``lyceanem``. Modules under
+``lyceanem.core`` are the engine internals: importable for research and
+validation, but not part of the supported API.
+
+.. currentmodule:: lyceanem
+
+Geometry
+--------
+
+.. autosummary::
+   :nosignatures:
+
+   Pose
+   PointSet
+   TriangleMesh
+
+.. autoclass:: lyceanem.Pose
+   :members:
+
+.. autoclass:: lyceanem.PointSet
+   :members:
+
+.. autoclass:: lyceanem.TriangleMesh
+   :members:
+
+Meshes and data
+---------------
+
+.. automodule:: lyceanem.mesh
+   :members: plate, box, horn, aperture_grid, read, from_gmsh, check
+
+.. automodule:: lyceanem.data
+   :members: uav_demo
+
+Scene
+-----
+
+.. autoclass:: lyceanem.Antenna
+   :members:
+
+.. autoclass:: lyceanem.Environment
+   :members:
+
+.. autoclass:: lyceanem.Surface
+   :members:
+
+.. autoclass:: lyceanem.PEC
+
+.. autoclass:: lyceanem.Impedance
+
+.. autoclass:: lyceanem.Medium
+   :members:
+
+Excitations and grids
+---------------------
+
+.. autoclass:: lyceanem.Uniform
+
+.. autoclass:: lyceanem.Steered
+
+.. autoclass:: lyceanem.PerPoint
+
+.. autofunction:: lyceanem.excitation.direction_vector
+
+.. autoclass:: lyceanem.SphericalGrid
+   :members:
+
+Models
+------
+
+.. autofunction:: lyceanem.farfield
+
+.. autofunction:: lyceanem.element_farfields
+
+.. autofunction:: lyceanem.scattering
+
+.. autofunction:: lyceanem.coupling
+
+.. autofunction:: lyceanem.time_domain.scattering
+
+.. autofunction:: lyceanem.aperture_projection
+
+.. autofunction:: lyceanem.monostatic_rcs
+
+.. autoclass:: lyceanem.Solver
+   :members: farfield, element_farfields, scattering, coupling, aperture_projection,
+             monostatic_rcs, plan, release, clear_cache
+
+Results
+-------
+
+.. autoclass:: lyceanem.FarfieldPattern
+   :members:
+
+.. autoclass:: lyceanem.ElementPatterns
+   :members:
+
+.. autoclass:: lyceanem.FieldAtPoints
+   :members:
+
+.. autoclass:: lyceanem.CouplingMatrix
+   :members:
+
+.. autoclass:: lyceanem.TimeSeries
+   :members:
+
+.. autoclass:: lyceanem.ApertureProjection
+   :members:
+
+.. autoclass:: lyceanem.ScatteringMatrix
+   :members:
+
+.. autoclass:: lyceanem.DirectivityMap
+   :members:
+
+Beamforming
+-----------
+
+.. automodule:: lyceanem.beamforming
+   :members: wavefront_weights, egc_weights, maximum_directivity_map
+
+Plotting
+--------
+
+.. automodule:: lyceanem.plotting
+   :members: plot_scene, plot_pattern, plot_pattern_3d, plot_map, plot_fields,
+             line_chart, plot_cut, to_pyvista
+
+Engines
+-------
+
+.. automodule:: lyceanem.engines
+   :members: get_engine, available_engines, Engine
+
+Memory
+------
+
+.. automodule:: lyceanem.memory
+   :members: set_memory_limit, memory_limit, plan, MemoryPlan, release, parse_bytes,
+             host_available_memory, gpu_available_memory
+
+Errors and warnings
+-------------------
+
+.. automodule:: lyceanem.errors
+   :members:

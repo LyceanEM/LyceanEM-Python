@@ -1,96 +1,97 @@
 # LyceanEM
 
-[![PyPI version](https://badge.fury.io/py/lyceanem.svg)](https://pypi.python.org/pypi/metawards)
+[![PyPI version](https://badge.fury.io/py/lyceanem.svg)](https://pypi.org/project/lyceanem/)
 [![Downloads](https://static.pepy.tech/personalized-badge/lyceanem?period=total&units=international_system&left_color=black&right_color=brightgreen&left_text=Downloads)](https://pepy.tech/project/lyceanem)
 [![status](https://joss.theoj.org/papers/618868c0e8d7e1f7ae6b9f0b4e1e5a2a/status.svg)](https://joss.theoj.org/papers/618868c0e8d7e1f7ae6b9f0b4e1e5a2a)
 
 ![LyceanEM Logo](docs/source/_static/LY_logo_RGB_2000px.png)
 
-LyceanEM was conceived to enable rapid assesments of the suitability of difference antenna apertures for a wide range of
-platforms.
-This is based upon the use of ray tracing to determine the field of view of points of interest on the platform, whether
-building, train, plane, or mobile phone handset. Allowing the application of Wheelers formulation of the gain of an
-aperture.
+LyceanEM models electromagnetic propagation and scattering for antenna
+arrays on platforms, power beaming (including space-to-ground links of
+thousands of kilometres) and radar cross section. It combines aperture
+projection, ray-traced visibility and physical-optics surface currents with
+exact near- and far-field propagation, in the frequency and time domains.
 
-This has been developed further since that point to include a frequency domain propagation model, allowing for antenna
-arrays and aperture antennas to be simulated with environment scattering.
+LyceanEM 0.2 is a pure-Python package with a typed API. Its kernels run on
+[Dr.Jit](https://github.com/mitsuba-renderer/drjit) with Mitsuba 3 ray
+tracing (CUDA with OptiX on NVIDIA GPUs, Metal on Apple Silicon, LLVM with
+Embree on any CPU) or on NumPy, so nothing needs compiling and no CUDA
+toolkit is needed.
 
-Further development is planned for time domain modelling, computational efficiency, and eventually a Finite-Difference
-Time-Domain algorithm may be implemented to allow for modelling of a wider range of situations, or possibly hybrid
-modelling. This would use the FDTD algorithm for near field calculations, while using the ray tracing for more sparse
-situations.
+```python
+import lyceanem as lem
 
-Further documentation can be found [here](https://lyceanem-python.readthedocs.io/en/latest/index.html).
-
-If you use LyceanEM in an academic project, please cite our paper:
-
-[LyceanEM: A python package for virtual prototyping of antenna arrays, time and frequency domain channel modelling](https://doi.org/10.21105/joss.05234)
-
-## Core Features
-
-* 3D Visualization of Platform and Antenna Arrays
-* Aperture Projection
-* Raycasting
-* Frequency Domain Electromagnetics Modelling for scattering, antennas, and antenna array patterns
-* Time Domain Electromagnetics Modelling for scattering, antennas, and antenna array patterns
-* GPU acceleration of core operations
-
-## Supported Platforms
-
-The package has been tested on:
-
-* Ubuntu and Mint 18.04,20.04,and 22.04
-* Windows 10 64-bit
-
-With Python versions:
-
-
-* 3.8
-* 3.9
-* 3.10
-* 3.11
-* 3.12
+body, aperture = lem.data.uav_demo(aperture_spacing=0.015)
+antenna = lem.Antenna(aperture=aperture, structure=body)
+pattern = lem.farfield(antenna, excitation=lem.Uniform((0, 1, 0), frame="local"),
+                       grid=lem.SphericalGrid.regular(2.0), frequency=10e9)
+print(f"{pattern.max_directivity():.1f} dBi")
+pattern.plot().show()
+```
 
 ## Installation
 
-LyceanEM uses CUDA for GPU acceleration. The advised installation method is to use Conda to setup a virtual
-environment, and then the `lyceanem` package can be installed from the `lyceanem` channel.
-
+```
+pip install lyceanem                 # NumPy engine, runs anywhere
+pip install "lyceanem[gpu]"          # adds Dr.Jit and Mitsuba (GPU and fast CPU)
+pip install "lyceanem[viz]"          # adds PyVista and meshio for plots and files
+pip install "lyceanem[all]"          # everything, including gmsh
+conda install -c lyceanem -c conda-forge lyceanem
 ```
 
-   $ conda install -c lyceanem lyceanem
+`python -m lyceanem` checks an installation: it prints the version and the
+engines that start, and compares a small model with theory on each engine.
+
+### Development builds of 0.2
+
+Until 0.2 is released, PyPI and the conda channel's main label carry
+0.1.131. Development builds of 0.2 come from the `DrJit-OverHaul` branch:
 
 ```
+# pip: dependencies from PyPI, then LyceanEM alone from TestPyPI
+pip install "numpy>=1.26" "scipy>=1.10" pyvista meshio
+pip install --pre --no-deps -i https://test.pypi.org/simple/ lyceanem
 
-## Development Roadmap
+# conda: the dev label of the lyceanem channel
+conda create -n lem-dev -c lyceanem/label/dev -c conda-forge python=3.12 lyceanem
+```
 
-`LyceanEM` is electromagnetics simulation software that is used by researchers and engineers in a variety of fields. The
-software is currently under development, and the developers have outlined a roadmap for future changes. The roadmap
-includes three key areas:
+Add `pip install drjit mitsuba` for the Dr.Jit engine. The 0.1 API
+(`calculate_farfield` and friends) is not in the development builds yet;
+see the migration guide in the documentation.
 
-* Computational efficiency and scalability: The developers plan to improve the computational efficiency of `LyceanEM` so
-  that it can be used on a wider range of hardware platforms, including desktop computers and high-performance
-  computing (HPC) clusters. This will make `LyceanEM` more accessible to a wider range of users. It is the intention of
-  the developers to support antenna arrays with multiple billon antenna elements, `Giga-scale` antenna arrays. `Complete!`
-* Core propagation engine: The developers plan to improve the core propagation engine of `LyceanEM` to include more
-  realistic models of lossy propagation, atmospheric effects for each layer of the atmosphere, and dynamic environments.
-  This will make `LyceanEM` more accurate and versatile for a wider range of applications. `Complete!`
-* Modelling fidelity: The developers plan to add new features to `LyceanEM` that will allow users to model
-  electromagnetic systems with greater fidelity. This includes support for importing antenna patterns and time domain
-  sources, as well as the development of open source standards for antenna array designs, antenna patterns and field
-  sources, and wireless power transfer. `Complete!`
+## Documentation
 
-Here are some specific ways that users can contribute to the development of `LyceanEM`:
+[documentation.lyceanem.com](https://documentation.lyceanem.com/en/latest/):
+installation, a user guide, the physics with references, the API, a
+migration guide from 0.1 and ten examples. `REFERENCES.md` lists the
+sources behind each algorithm.
 
-* Report bugs: If you find a bug in `LyceanEM`, please report it to the developers so that they can fix it.
-* Submit patches: If you know how to fix a bug or add a new feature, please submit a pull request to the developers.
-* Donate: If you would like to support the development of `LyceanEM`, you can make a donation to the developers.
+## Development
 
-Your contributions will help to make `LyceanEM` the best possible electromagnetics simulation software for a wide range
-of users. Thank you for your support!
+```
+pip install -e ".[test,viz]"
+python -m pytest -m "not slow"              # the slow mark is the long-path check
+python docs/source/examples/01_aperture_projection.py
+pip install -e ".[docs]" && make -C docs html
+```
+
+Tests: `tests/test_core.py` (physics against closed forms and independent
+references), `tests/test_api.py` (public API), `tests/test_memory.py`
+(chunking, out-of-memory retry, release), `tests/test_plotting.py` (with
+`fake_pyvista.py`, a signature-checking stand-in for PyVista) and
+`tests/test_engines.py` (Dr.Jit against NumPy, skipped without Dr.Jit).
+
+## Citation
+
+If you use LyceanEM in an academic project, please cite:
+
+T. G. Pelham, [LyceanEM: A python package for virtual prototyping of antenna
+arrays, time and frequency domain channel modelling](https://doi.org/10.21105/joss.05234),
+Journal of Open Source Software 8(86), 5234 (2023).
 
 ## Resources
 
 * Code: [github.com/LyceanEM/LyceanEM-Python](https://github.com/LyceanEM/LyceanEM-Python)
-* Documentation: [https://documentation.lyceanem.com/en/latest/index.html](https://documentation.lyceanem.com/en/latest/index.html)
-* License: [github.com/LyceanEM/LyceanEM-Python/blob/master/LICENSE.txt](https://github.com/LyceanEM/LyceanEM-Python/blob/master/LICENSE.txt)
+* Documentation: [documentation.lyceanem.com](https://documentation.lyceanem.com/en/latest/index.html)
+* License: GPL-3.0, see [LICENSE.txt](LICENSE.txt)

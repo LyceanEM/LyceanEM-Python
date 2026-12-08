@@ -1,303 +1,132 @@
-#!/usr/bin/env python
-# coding: utf-8
 """
 Modelling a Physical Channel in the Frequency Domain
-======================================================
+=====================================================
 
-This example uses the frequency domain :func:`lyceanem.models.frequency_domain.calculate_scattering` function to
-predict the scattering parameters for the frequency and environment included in the model.
-This model allows for a very wide range of antennas and antenna arrays to be considered, but for simplicity only horn
-antennas will be included in this example. The simplest case would be a single source point and single receive point,
-rather than an aperture antenna such as a horn.
+Two horns and a rotating metal plate: the received field as the plate turns
+through the specular angle, at 24 GHz.
 
-
-
+The transmitting horn radiates to the receiving horn's aperture directly
+(line of sight) and by reflection from the plate. With ``scattering=1`` the
+plate carries physical-optics currents induced by the horn's field, which
+then radiate to the receiver [AEE §7.10]. Both horn bodies block rays.
 """
-
-
 import numpy as np
 
-# %%
-# Frequency and Mesh Resolution
-# ------------------------------
-#
-freq = np.asarray(24.0e9)
-wavelength = 3e8 / freq
-mesh_resolution = 0.5 * wavelength
+import lyceanem as lem
 
 # %%
-# Setup transmitters and receivers
-# -----------------------------------
-#
-import lyceanem.geometry.targets as TL
-import lyceanem.geometry.geometryfunctions as GF
+# Frequency and mesh resolution
+# -----------------------------
 
-
-transmit_horn_structure, transmitting_antenna_surface_coords = TL.meshedHorn(
-    58e-3, 58e-3, 128e-3, 2e-3, 0.21, mesh_resolution
-)
-
-receive_horn_structure, receiving_antenna_surface_coords = TL.meshedHorn(
-    58e-3, 58e-3, 128e-3, 2e-3, 0.21, mesh_resolution
-)
+frequency = 24e9
+wavelength = lem.C0 / frequency
+spacing = wavelength / 2
 
 # %%
-# Position Transmitter
-# ----------------------
-# rotate the transmitting antenna to the desired orientation, and then translate to final position.
-# :func:`lyceanem.geometryfunctions.mesh_rotate` and :func:`lyceanem.geometryfunctions.mesh_translate` are used to achive this
-#
-rotation_vector1 = np.radians(np.asarray([90.0, 0.0, 0.0]))
-rotation_vector2 = np.radians(np.asarray([0.0, 0.0, -90.0]))
-rotation_vector3 = np.radians(np.asarray([0.0, 0.0, 90.0]))
-transmit_horn_structure = GF.mesh_rotate(transmit_horn_structure, rotation_vector1)
-transmit_horn_structure = GF.mesh_rotate(transmit_horn_structure, rotation_vector2)
+# Horns
+# -----
+# :func:`lyceanem.mesh.horn` returns the horn body and its aperture points,
+# with the aperture centred on the origin facing +z. A 58 x 58 mm aperture,
+# 128 mm long, with 2 mm walls and a 12 degree flare.
 
-transmit_horn_structure = GF.mesh_translate(
-    transmit_horn_structure, np.asarray([2.529, 0, 0])
-)
+horn_body, horn_aperture = lem.mesh.horn(58e-3, 58e-3, 128e-3, wall=2e-3, flare_deg=12.0,
+                                         spacing=spacing)
 
-transmitting_antenna_surface_coords = GF.mesh_rotate(
-    transmitting_antenna_surface_coords, rotation_vector1
-)
-
-transmitting_antenna_surface_coords = GF.mesh_rotate(
-    transmitting_antenna_surface_coords, rotation_vector2
-)
-
-transmitting_antenna_surface_coords = GF.mesh_translate(
-    transmitting_antenna_surface_coords, np.asarray([2.529, 0, 0])
-)
 # %%
-# Position Receiver
+# Positions
+# ---------
+# A :class:`~lyceanem.Pose` chains rotations and translations. Rotating 90
+# degrees about x points the horn along -y; a further -90 degrees about z
+# points it along -x. The transmitter sits 2.529 m along +x facing the
+# origin, the receiver 1.609 m along +y facing the origin.
+
+tx_pose = lem.Pose.from_euler(x_deg=90).rotated(z_deg=-90).translated((2.529, 0, 0))
+rx_pose = lem.Pose.from_euler(x_deg=90).translated((0, 1.609, 0))
+
+transmitter = lem.Antenna(aperture=horn_aperture, pose=tx_pose)
+receiver_points = horn_aperture.transformed(rx_pose)
+horn_bodies = [horn_body.transformed(tx_pose), horn_body.transformed(rx_pose)]
+
+# %%
+# Scattering plate
+# ----------------
+# A 0.3 m square plate, front face only (it scatters from the front and
+# blocks from both sides). It starts facing +x with its face 29 mm from the
+# origin, then turns about z; at 45 degrees it reflects the transmitter into
+# the receiver.
+
+plate = lem.mesh.plate(0.3, 0.3, spacing=spacing)
+plate_base = lem.Pose.from_euler(y_deg=90).translated((29e-3, 0, 0))
+
+
+def plate_at(angle_deg):
+    return plate.transformed(plate_base.rotated(z_deg=angle_deg))
+
+
+env = lem.Environment(blockers=horn_bodies, scatterers=[plate_at(45.0)])
+lem.plotting.plot_scene(transmitter, env, receiver_points,
+                        title="Horns and plate at 45 deg").show()
+
+# %%
+# Polarisation
+# ------------
+# The transmitter is vertically polarised. In each aperture point's local
+# frame (u, v, n), v is +z for this orientation, so ``Uniform((0, 1, 0),
+# frame="local")`` gives a vertical field, as in LyceanEM 0.1. The horn
+# radiates 0.25 W.
+
+excitation = lem.Uniform((0, 1, 0), power=0.25, frame="local")
+
+# %%
+# One plate angle
+# ---------------
+# :func:`lyceanem.scattering` returns the complex E and H at every sink.
+
+fields = lem.scattering(transmitter, receiver_points, excitation=excitation,
+                        frequency=frequency, environment=env, scattering=1)
+print(fields.e.shape)
+print("area-weighted response (Ex, Ey, Ez):", np.round(fields.integrated(), 6))
+
+# %%
+# Rotating the plate
 # ------------------
-# rotate the receiving horn to desired orientation and translate to final position.
+# A :class:`~lyceanem.Solver` keeps the engine between calls. The plate
+# turns from 0 to 90 degrees in 1 degree steps; at each angle the response
+# is the area-weighted sum of the field over the receiving aperture, as in
+# LyceanEM 0.1. On the NumPy engine this loop takes about twenty minutes
+# (a million shadow rays per angle); on Dr.Jit, seconds.
 
-receive_horn_structure = GF.mesh_rotate(receive_horn_structure, rotation_vector1)
-# receive_horn_structure = GF.mesh_rotate(receive_horn_structure,rotation_vector3)
-receive_horn_structure = GF.mesh_translate(
-    receive_horn_structure, np.asarray([0, 1.609, 0])
-)
-receiving_antenna_surface_coords = GF.mesh_rotate(
-    receiving_antenna_surface_coords, rotation_vector1
-)
-# receiving_antenna_surface_coords = GF.mesh_rotate(receiving_antenna_surface_coords,rotation_vector3)
-receiving_antenna_surface_coords = GF.mesh_translate(
-    receiving_antenna_surface_coords, np.asarray([0, 1.609, 0])
-)
-
-# %%
-# Create Scattering Plate
-# --------------------------
-# Create a Scattering plate a source of multipath reflections
-
-reflectorplate, scatter_points = TL.meshedReflector(
-    0.3, 0.3, 6e-3, wavelength * 0.5, sides="front"
-)
-
-position_vector = np.asarray([29e-3, 0.0, 0])
-rotation_vector1 = np.radians(np.asarray([0.0, 90.0, 0.0]))
-scatter_points = GF.mesh_rotate(scatter_points, rotation_vector1)
-reflectorplate = GF.mesh_rotate(reflectorplate, rotation_vector1)
-reflectorplate = GF.mesh_translate(reflectorplate, position_vector)
-scatter_points = GF.mesh_translate(scatter_points, position_vector)
+solver = lem.Solver()
+angles = np.linspace(0, 90, 91)
+response = np.zeros((len(angles), 3), complex)
+for i, a in enumerate(angles):
+    env = lem.Environment(blockers=horn_bodies, scatterers=[plate_at(a)])
+    response[i] = solver.scattering(transmitter, receiver_points, excitation=excitation,
+                                    frequency=frequency, environment=env,
+                                    scattering=1).integrated()
 
 # %%
-# Specify Reflection Angle
-# --------------------------
-# Rotate the scattering plate to the optimum angle for reflection from the transmitting to receiving horn
+# Line of sight on its own, for reference (the plate still blocks it where
+# it lies across the path).
 
-plate_orientation_angle = 45.0
-
-rotation_vector = np.radians(np.asarray([0.0, 0.0, plate_orientation_angle]))
-scatter_points = GF.mesh_rotate(scatter_points, rotation_vector)
-reflectorplate = GF.mesh_rotate(reflectorplate, rotation_vector)
-
-from lyceanem.base_classes import structures, points, antenna_structures
-
-blockers = structures([reflectorplate, receive_horn_structure, transmit_horn_structure])
-transmit_horn = antenna_structures(
-    structures([transmit_horn_structure]), points([transmitting_antenna_surface_coords])
-)
-# %%
-# Visualise the Scene Geometry
-# ------------------------------
-
-import pyvista as pv
-
-pl = pv.Plotter()
-pl.add_mesh(pv.from_meshio(scatter_points), scalars="Area")
-pl.add_mesh(pv.from_meshio(reflectorplate), color="grey")
-pl.add_mesh(pv.from_meshio(transmitting_antenna_surface_coords), scalars="Area")
-pl.add_mesh(pv.from_meshio(receiving_antenna_surface_coords), scalars="Area")
-pl.add_mesh(pv.from_meshio(receive_horn_structure), color="green")
-pl.add_mesh(pv.from_meshio(transmit_horn_structure), color="green")
-pl.add_axes()
-pl.show()
-
-# Specify desired Transmit Polarisation
-# --------------------------------------
-# The transmit polarisation has a significant effect on the channel characteristics. In this example the transmit
-# horn will be vertically polarised, (e-vector aligned with the y direction)
-
-desired_E_axis = np.zeros((1, 3), dtype=np.float32)
-desired_E_axis[0, 1] = 1.0
+los = np.array([solver.scattering(transmitter, receiver_points, excitation=excitation,
+                                  frequency=frequency,
+                                  environment=lem.Environment(blockers=horn_bodies + [plate_at(a)]),
+                                  scattering=0).integrated() for a in angles[::10]])
 
 # %%
-# Frequency Domain Scattering
-# ----------------------------
-# Once the arrangement of interest has been setup, :func:`lyceanem.models.frequency_domain.calculate_scattering` can
-# be called, using raycasting to calculate the scattering parameters based upon the inputs. The scattering parameter
-# determines how many reflections will be considered. A value of 0 would mean only line of sight contributions will be
-# calculated, with 1 including single reflections, and 2 including double reflections as well.
+# Normalised response
+# -------------------
 
-import lyceanem.models.frequency_domain as FD
+# :func:`lyceanem.plotting.line_chart` draws line graphs with PyVista's
+# charts; ``points`` adds marker series.
 
-Ex, Ey, Ez = FD.calculate_scattering(
-    aperture_coords=transmitting_antenna_surface_coords,
-    sink_coords=receiving_antenna_surface_coords,
-    antenna_solid=blockers,
-    desired_E_axis=transmit_horn.excitation_function(
-        desired_e_vector=desired_E_axis, transmit_power=0.25
-    ),
-    scatter_points=scatter_points,
-    wavelength=wavelength,
-    scattering=0,
-    project_vectors=False,
-    beta=(2 * np.pi) / wavelength,
-)
-Excuda, Eycuda, Ezcuda = FD.calculate_scattering(
-    aperture_coords=transmitting_antenna_surface_coords,
-    sink_coords=receiving_antenna_surface_coords,
-    antenna_solid=blockers,
-    desired_E_axis=transmit_horn.excitation_function(
-        desired_e_vector=desired_E_axis, transmit_power=0.25
-    ),
-    scatter_points=scatter_points,
-    wavelength=wavelength,
-    scattering=0,
-    project_vectors=False,
-    beta=(2 * np.pi) / wavelength,
-    cuda=True,
-)
-print("sumdiff", (np.sum((Ex - Excuda))))
-print("sumdiff", (np.sum((Ey - Eycuda))))
-print("sumdiff", (np.sum((Ez - Ezcuda))))
-
-# %%
-# Examine Scattering
-# ---------------------
-# The resultant scattering is decomposed into the Ex,Ey,Ez components at the receiving antenna, by itself this is not
-# that interesting, so for this example we will rotate the reflector back, and then create a loop to step the reflector
-# through different angles from 0 to 90 degrees in 1 degree steps.
-
-
-angle_values = np.linspace(0, 90, 181)
-angle_increment = np.diff(angle_values)[0]
-responsex = np.zeros((len(angle_values)), dtype="complex")
-responsey = np.zeros((len(angle_values)), dtype="complex")
-responsez = np.zeros((len(angle_values)), dtype="complex")
-
-plate_orientation_angle = -45.0
-
-rotation_vector = np.radians(np.asarray([0.0, 0.0, plate_orientation_angle + 0.0]))
-scatter_points = GF.mesh_rotate(scatter_points, rotation_vector)
-reflectorplate = GF.mesh_rotate(reflectorplate, rotation_vector)
-
-
-for angle_inc in range(len(angle_values)):
-    rotation_vector = np.radians(np.asarray([0.0, 0.0, angle_values[angle_inc]]))
-    scatter_points_temp = GF.mesh_rotate(scatter_points, rotation_vector)
-    reflectorplate_temp = GF.mesh_rotate(reflectorplate, rotation_vector)
-    blockers = structures(
-        [reflectorplate_temp, receive_horn_structure, transmit_horn_structure]
-    )
-
-    # Scattered Path
-
-    Ex, Ey, Ez = FD.calculate_scattering(
-        aperture_coords=transmitting_antenna_surface_coords,
-        sink_coords=scatter_points_temp,
-        antenna_solid=blockers,
-        desired_E_axis=transmit_horn.excitation_function(
-            desired_e_vector=desired_E_axis, transmit_power=0.25
-        ),
-        scatter_points=scatter_points_temp,
-        wavelength=wavelength,
-        scattering=0,
-        project_vectors=False,
-        beta=(2 * np.pi) / wavelength,
-    )
-    scattered_field = np.array([Ex, Ey, Ez]).transpose()
-
-    Ex2, Ey2, Ez2 = FD.calculate_scattering(
-        aperture_coords=scatter_points_temp,
-        sink_coords=receiving_antenna_surface_coords,
-        antenna_solid=blockers,
-        desired_E_axis=scattered_field,
-        scatter_points=scatter_points_temp,
-        wavelength=wavelength,
-        scattering=0,
-        project_vectors=False,
-        beta=(2 * np.pi) / wavelength,
-    )
-
-    # Line of Sight Path
-
-    Ex3, Ey3, Ez3 = FD.calculate_scattering(
-        aperture_coords=transmitting_antenna_surface_coords,
-        sink_coords=receiving_antenna_surface_coords,
-        antenna_solid=blockers,
-        desired_E_axis=transmit_horn.excitation_function(
-            desired_e_vector=desired_E_axis, transmit_power=0.25
-        ),
-        scatter_points=scatter_points_temp,
-        wavelength=wavelength,
-        scattering=0,
-        project_vectors=False,
-        beta=(2 * np.pi) / wavelength,
-    )
-    responsex[angle_inc] = np.sum(
-        (Ex2 + Ex3) * receiving_antenna_surface_coords.point_data["Area"]
-    )
-    responsey[angle_inc] = np.sum(
-        (Ey2 + Ey3) * receiving_antenna_surface_coords.point_data["Area"]
-    )
-    responsez[angle_inc] = np.sum(
-        (Ez2 + Ez3) * receiving_antenna_surface_coords.point_data["Area"]
-    )
-
-
-# %%
-# Plot Normalised Response
-# ----------------------------
-# Using matplotlib, plot the results
-
-import matplotlib.pyplot as plt
-
-normalised_max = np.nanmax(
-    np.array(
-        [
-            np.nanmax(20 * np.log10(np.abs(responsex))),
-            np.nanmax(20 * np.log10(np.abs(responsey))),
-            np.nanmax(20 * np.log10(np.abs(responsez))),
-        ]
-    )
-)
-ExdB = 20 * np.log10(np.abs(responsex)) - normalised_max
-EydB = 20 * np.log10(np.abs(responsey)) - normalised_max
-EzdB = 20 * np.log10(np.abs(responsez)) - normalised_max
-
-fig, ax = plt.subplots()
-ax.plot(angle_values - 45, ExdB, label="Ex")
-ax.plot(angle_values - 45, EydB, label="Ey")
-ax.plot(angle_values - 45, EzdB, label="Ez")
-plt.xlabel("$\\theta_{N}$ (degrees)")
-plt.ylabel("Normalised Level (dB)")
-ax.set_ylim(-40.0, 0)
-ax.set_xlim(np.min(angle_values) - 45, np.max(angle_values) - 45)
-ax.set_xticks(np.linspace(np.min(angle_values) - 45, np.max(angle_values) - 45, 19))
-ax.set_yticks(np.linspace(-40, 0.0, 21))
-legend = ax.legend(loc="upper right", shadow=True)
-plt.grid()
-plt.show()
+level = 20 * np.log10(np.abs(response) + 1e-30)
+top = level.max()
+chart = lem.plotting.line_chart(
+    angles - 45, {name: level[:, k] - top for k, name in enumerate(("Ex", "Ey", "Ez"))},
+    points={"Ez, line of sight only":
+            (angles[::10] - 45, 20 * np.log10(np.abs(los[:, 2]) + 1e-30) - top)},
+    x_label="Plate angle from specular (deg)", y_label="Normalised level (dB)",
+    x_range=(-45, 45), y_range=(-60, 0), title="Received field vs plate angle, 24 GHz")
+chart.show()

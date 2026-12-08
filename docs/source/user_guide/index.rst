@@ -1,0 +1,19 @@
+User guide
+==========
+
+How to build a model and read its results. Each page covers one kind of
+object; :doc:`concepts` sets out the conventions every page relies on.
+
+.. toctree::
+   :maxdepth: 2
+
+   concepts
+   geometry
+   antennas
+   environments
+   models
+   results
+   plotting
+   beamforming
+   engines
+   long_paths

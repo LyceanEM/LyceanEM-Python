@@ -1,71 +1,60 @@
 [build-system]
-requires = ["scikit-build-core>=0.10",
-    "setuptools-scm>=8",
-    "pybind11"]
-build-backend = "scikit_build_core.build"
+requires = ["setuptools>=77", "setuptools-scm>=8"]
+build-backend = "setuptools.build_meta"
 
 [project]
-description = "LyceanEM is a Python library for modelling electromagnetic propagation for sensors and communications."
-readme = "README.md"
-license = {text = "GNU Affero General Public License v3"}
-authors = [
-    {name = "Timothy Pelham", email = "t.g.pelham@bristol.ac.uk"}
-]
-name="lyceanem"
+name = "lyceanem"
 dynamic = ["version"]
+description = "Electromagnetic propagation and scattering for antenna arrays on platforms, power beaming and radar cross section"
+readme = "README.md"
+license = "GPL-3.0-only"
+license-files = ["LICENSE.txt"]
+authors = [{name = "Timothy Pelham", email = "t.g.pelham@bristol.ac.uk"}]
+requires-python = ">=3.10"
+dependencies = ["numpy>=1.26", "scipy>=1.10"]
 classifiers = [
     "Development Status :: 3 - Alpha",
-    "Environment :: GPU :: NVIDIA CUDA",
     "Intended Audience :: Science/Research",
-    "License :: OSI Approved :: GNU Affero General Public License v3",
-    "Programming Language :: Python :: 3.8",
-    "Programming Language :: Python :: 3.9",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
     "Topic :: Scientific/Engineering :: Physics",
 ]
-requires-python = ">=3.8"
 
-dependencies = [
-    "numpy",
-    "matplotlib",
-    "numba",
-    "meshio",
-    "pygmsh",
-    "scipy",
-]
+[project.urls]
+Documentation = "https://documentation.lyceanem.com/en/latest/"
+Source = "https://github.com/LyceanEM/LyceanEM-Python"
+Paper = "https://doi.org/10.21105/joss.05234"
 
-# ==================== SETUPTOOLS-SCM ====================
-[tool.setuptools_scm]
-write_to = "lyceanem/_version.py"
-version_scheme = "post-release"
-local_scheme = "no-local-version"
+[project.optional-dependencies]
+gpu = ["drjit>=1.0", "mitsuba>=3.6"]
+viz = ["pyvista>=0.43", "meshio>=5.3"]
+mesh = ["gmsh>=4.11", "meshio>=5.3"]
+all = ["lyceanem[gpu,viz,mesh]"]
+test = ["pytest>=7"]
+docs = ["sphinx>=7", "sphinx-rtd-theme>=2", "sphinx-gallery>=0.15", "pyvista>=0.43"]
 
 [tool.setuptools.packages.find]
-where = ["."]
+include = ["lyceanem*"]
 
 [tool.setuptools.package-data]
-lyceanem = ["tests/data/*"]
+"lyceanem.data" = ["*.stl"]
 
-# ==================== SCIKIT-BUILD ====================
-[tool.scikit-build]
-build-dir = "build/{wheel_tag}"
-install.strip = true
-cmake.args = ["-DCMAKE_BUILD_TYPE=Release"]
-[tool.scikit-build.metadata.version]
-provider = "scikit_build_core.metadata.setuptools_scm"
-# ==================== CIBUILDWHEEL ====================
-[tool.cibuildwheel]
-build-frontend = "build"
-test-command = "python -c \"import lyceanem; print(lyceanem.__version__)\""
-skip = "pp* *-musllinux*"
-environment = { SETUPTOOLS_SCM_PRETEND_VERSION = "0.0.0" }   # fallback for shallow clones
+# Version from git tags. On DrJit-OverHaul (not a release branch) the
+# release-branch-semver scheme bumps the minor version from the last tag
+# (v0.1.131) and counts commits since it: 0.2.0.dev1, 0.2.0.dev2, ...
+# A tagged commit (v0.2.0) builds exactly 0.2.0. Without git metadata
+# (some sdist builds, Read the Docs) the fallback is used.
+[tool.setuptools_scm]
+version_file = "lyceanem/_version.py"
+version_scheme = "release-branch-semver"
+local_scheme = "no-local-version"
+fallback_version = "0.2.0.dev0"
 
-[tool.cibuildwheel.linux]
-before-all = "yum install -y cmake ninja-build || apt-get update && apt-get install -y cmake ninja-build"
-before-build = "git fetch --unshallow || true"
-
-[tool.cibuildwheel.macos]
-before-all = "brew install cmake ninja"
-before-build = "git fetch --unshallow || true"
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["slow: long-running physics checks (long paths)"]

@@ -1,30 +1,60 @@
-.. _contributing:
 Contributing
-===============
-The `LyceanEM` project welcomes interested contributors. This isn't limited to programming, and additional examples, documention, or demonstrations are welcomed.
+============
 
-If you are unsure where to start or how you can contribute reach out on the `GitHub <https://github.com/LyceanEM/LyceanEM-Python>`_ by opening an issue or commenting on an issue you are interested in.
+Setup
+-----
 
-All accepted contributions must be accepted under the :ref:`GNU 3 license<copyright>`.
+.. code-block:: console
 
-Development Roadmap
----------------------
-`LyceanEM` is electromagnetics simulation software that is used by researchers and engineers in a variety of fields. The software is currently under development, and the developers have outlined a roadmap for future changes. The roadmap includes three key areas:
+   $ git clone https://github.com/LyceanEM/LyceanEM-Python.git
+   $ cd LyceanEM-Python
+   $ pip install -e ".[all,test,docs]"
+   $ pytest                       # NumPy engine; Dr.Jit tests run if it is installed
+   $ make -C docs html            # LYCEANEM_RUN_EXAMPLES=1 to execute the gallery
 
-* Computational Efficiency and Scalability: The inclusion of the new CUDA propagation engine has significantly improved the computational efficiency of `LyceanEM`, future development will focus on the inclusion of chunking algorithms that will allow `LyceanEM` models to be distributed across multiple GPUs, enabling the simulation of larger and more complex models. New modelling approaches will also be developed to take advantage of the improved computational speed of tensor-cores.
+Where things live
+-----------------
 
-* Time Domain Model: The time domain model will be developed to include it's own variant of the CUDA propagation engine, together with support for dynamic environments allowing the simulation of doppler effects.
+``lyceanem/``
+    The public API: one module per concept (``primitives``, ``scene``,
+    ``excitation``, ``grids``, ``solver``, ``results``, ``beamforming``,
+    ``time_domain``, ``mesh``, ``plotting``).
+``lyceanem/core/``
+    The engine: ``physics`` (formulas), ``kernels`` (fused loops written
+    once against an array interface), ``ops_numpy`` and ``ops_drjit``
+    (the two implementations of that interface).
+``tests/``
+    ``test_core.py`` checks the physics against closed forms; ``test_api.py``
+    checks the public API, superposition and conventions.
+``docs/source/examples/``
+    Gallery scripts; each must run in about a minute on the NumPy engine.
 
+Rules
+-----
 
+* Every formula cites its source with a key from ``REFERENCES.md`` in the
+  docstring of the code that implements it, and every new algorithm adds a
+  row to the traceability table with the test that checks it.
+* New kernels are written once against the array interface and tested on
+  NumPy in float64 and float32.
+* Public functions take keyword-only options, SI units and ``*_deg``
+  angles, validate their inputs and raise :mod:`lyceanem.errors`
+  exceptions.
+* Inputs and results are frozen dataclasses with read-only arrays.
+* Pull requests run the tests (``.github/workflows/ci.yml``).
 
-Here are some specific ways that users can contribute to the development of `LyceanEM`:
+Releases
+--------
 
-* Report bugs: If you find a bug in `LyceanEM`, please report it to the developers so that they can fix it.
-* Submit patches: If you know how to fix a bug or add a new feature, please submit a pull request to the developers.
-* Donate: If you would like to support the development of `LyceanEM`, you can make a donation to the developers.
+Versions come from git tags through setuptools-scm.
 
-Your contributions will help to make `LyceanEM` the best possible electromagnetics simulation software for a wide range of users. Thank you for your support!
-
-Documentation
---------------
-`NumPy Doc` style documentation is used for `LyceanEM`, generated using `Sphinx`.
+Development builds
+    Every push to ``DrJit-OverHaul`` runs ``.github/workflows/dev-release.yml``:
+    the tests, then a build numbered ``0.2.0.devN`` (N counts commits since
+    the last tag), published to TestPyPI and to the ``dev`` label of the
+    ``lyceanem`` conda channel, then installed on Linux, Windows and macOS
+    and checked with ``python -m lyceanem``.
+Releases
+    Publishing a GitHub release tagged ``vX.Y.Z`` runs
+    ``.github/workflows/publish.yml``: the tests, then PyPI and the ``main``
+    label of the conda channel.

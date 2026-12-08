@@ -1,0 +1,102 @@
+# Builds the sdist, the wheel and the noarch conda package, all with the
+# same version, and uploads them as artifacts "python-dist" and
+# "conda-package". Called by dev-release.yml and publish.yml.
+name: Build
+
+on:
+  workflow_call:
+    inputs:
+      kind:
+        description: '"dev" (expects a .devN version) or "release" (expects the tag''s version)'
+        type: string
+        required: true
+    outputs:
+      version:
+        description: The version that was built
+        value: ${{ jobs.python.outputs.version }}
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    name: sdist and wheel
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0              # setuptools-scm needs the tags
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install build tools
+        run: python -m pip install build twine "setuptools-scm>=8"
+      - name: Version
+        id: version
+        env:
+          KIND: ${{ inputs.kind }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          VERSION=$(python -m setuptools_scm)
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "### lyceanem $VERSION" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$KIND" = "dev" ]; then
+            case "$VERSION" in
+              *.dev*) ;;
+              *) echo "::error::a development build needs a .devN version, got $VERSION"; exit 1 ;;
+            esac
+          else
+            if [ "$VERSION" != "${TAG#v}" ]; then
+              echo "::error::tag $TAG does not match the built version $VERSION"; exit 1
+            fi
+          fi
+      - name: Build
+        run: python -m build
+      - name: Check metadata
+        run: python -m twine check --strict dist/*
+      - name: Check the installed wheel reports the same version
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          python -m pip install dist/*.whl
+          cd "$RUNNER_TEMP"
+          python -c "import lyceanem, os, sys; print(lyceanem.__version__); sys.exit(lyceanem.__version__ != os.environ['VERSION'])"
+      - uses: actions/upload-artifact@v5
+        with:
+          name: python-dist
+          path: dist/
+          if-no-files-found: error
+
+  conda:
+    name: conda package (noarch)
+    needs: python
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash -el {0}
+    env:
+      LYCEANEM_VERSION: ${{ needs.python.outputs.version }}
+      SETUPTOOLS_SCM_PRETEND_VERSION: ${{ needs.python.outputs.version }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: conda-incubator/setup-miniconda@v3
+        with:
+          miniforge-version: latest
+          conda-remove-defaults: "true"
+          activate-environment: conda-build
+          python-version: "3.12"
+      - name: Install conda-build
+        run: conda install -y conda-build
+      - name: Build (the recipe's test section runs python -m lyceanem)
+        run: conda build conda --output-folder conda-dist -c conda-forge --override-channels
+      - uses: actions/upload-artifact@v5
+        with:
+          name: conda-package
+          path: conda-dist/noarch/lyceanem-*
+          if-no-files-found: error

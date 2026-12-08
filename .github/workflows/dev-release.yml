@@ -1,0 +1,160 @@
+# Development release of the DrJit-OverHaul branch.
+#
+# On every push to the branch (and by hand from the Actions tab):
+#   1. ci.yml runs the tests;
+#   2. build.yml builds lyceanem 0.2.0.devN as sdist, wheel and noarch
+#      conda package (N = commits since the last tag);
+#   3. the wheel and sdist go to TestPyPI (trusted publishing, GitHub
+#      environment "testpypi"); the conda package goes to anaconda.org,
+#      user LyceanEM, label "dev" (secret ANACONDA_TOKEN);
+#   4. both are installed on Linux, Windows and macOS and checked with
+#      python -m lyceanem.
+#
+# Released versions are unaffected: pip only installs a .dev version from
+# TestPyPI when asked (--pre), and conda only sees the dev label when it
+# is named (-c lyceanem/label/dev).
+name: Development release
+
+on:
+  push:
+    branches: [DrJit-OverHaul]
+    paths-ignore: ["docs/**", "paper/**", "**.md"]
+  workflow_dispatch:
+
+concurrency:
+  group: dev-release
+  cancel-in-progress: false           # never stop a run half way through publishing
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    uses: ./.github/workflows/ci.yml
+
+  build:
+    needs: tests
+    uses: ./.github/workflows/build.yml
+    with:
+      kind: dev
+
+  testpypi:
+    name: Publish to TestPyPI
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: testpypi
+      url: https://test.pypi.org/project/lyceanem/${{ needs.build.outputs.version }}/
+    permissions:
+      id-token: write                 # trusted publishing
+    steps:
+      - uses: actions/download-artifact@v6
+        with:
+          name: python-dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          repository-url: https://test.pypi.org/legacy/
+          skip-existing: true         # a re-run of the same commit is not an error
+
+  anaconda:
+    name: Upload to anaconda.org (label dev)
+    needs: build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash -el {0}
+    steps:
+      - uses: actions/download-artifact@v6
+        with:
+          name: conda-package
+          path: conda-package/
+      - uses: conda-incubator/setup-miniconda@v3
+        with:
+          miniforge-version: latest
+          conda-remove-defaults: "true"
+          activate-environment: upload
+          python-version: "3.12"
+      - name: Install anaconda-client
+        run: conda install -y anaconda-client
+      - name: Upload
+        env:
+          TOKEN: ${{ secrets.ANACONDA_TOKEN }}
+        run: |
+          if [ -z "$TOKEN" ]; then
+            echo "::error::the ANACONDA_TOKEN secret is not set (Settings > Secrets and variables > Actions)"
+            exit 1
+          fi
+          anaconda -t "$TOKEN" upload --user LyceanEM --label dev --skip-existing conda-package/lyceanem-*
+
+  check-pip:
+    name: Install from TestPyPI (${{ matrix.os }})
+    needs: [build, testpypi]
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    defaults:
+      run:
+        shell: bash
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+    steps:
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Dependencies from PyPI
+        run: python -m pip install "numpy>=1.26" "scipy>=1.10"
+      - name: LyceanEM alone from TestPyPI
+        run: |
+          for attempt in 1 2 3 4 5 6 7 8 9 10; do
+            if python -m pip install --pre --no-deps --no-cache-dir \
+                 -i https://test.pypi.org/simple/ "lyceanem==$VERSION"; then
+              exit 0
+            fi
+            echo "not on the TestPyPI index yet; waiting 30 s"
+            sleep 30
+          done
+          exit 1
+      - name: Check
+        run: |
+          python -c "import lyceanem, os, sys; sys.exit(lyceanem.__version__ != os.environ['VERSION'])"
+          python -m lyceanem --engine numpy
+
+  check-conda:
+    name: Install from anaconda.org (${{ matrix.os }})
+    needs: [build, anaconda]
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    defaults:
+      run:
+        shell: bash -el {0}
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+    steps:
+      - uses: conda-incubator/setup-miniconda@v3
+        with:
+          miniforge-version: latest
+          conda-remove-defaults: "true"
+          activate-environment: lem-dev
+          python-version: "3.12"
+      - name: Install from the dev label
+        run: |
+          for attempt in 1 2 3 4 5 6 7 8 9 10; do
+            if conda install -y --override-channels -c lyceanem/label/dev -c conda-forge \
+                 "lyceanem=$VERSION"; then
+              exit 0
+            fi
+            echo "not in the channel index yet; waiting 30 s"
+            conda clean -y --index-cache
+            sleep 30
+          done
+          exit 1
+      - name: Check
+        run: |
+          python -c "import lyceanem, os, sys; sys.exit(lyceanem.__version__ != os.environ['VERSION'])"
+          python -m lyceanem --engine numpy

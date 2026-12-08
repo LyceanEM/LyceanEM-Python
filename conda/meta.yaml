@@ -1,81 +1,68 @@
+# conda recipe for LyceanEM 0.2: one noarch package for every platform.
+#
+# The version comes from the environment, so the conda package and the
+# wheel carry the same number. In CI the build job computes it with
+# setuptools-scm and passes it on; locally (bash):
+#
+#   export LYCEANEM_VERSION=$(python -m setuptools_scm)
+#   export SETUPTOOLS_SCM_PRETEND_VERSION=$LYCEANEM_VERSION
+#   conda build conda --output-folder conda-dist -c conda-forge --override-channels
+#
+# Dr.Jit is on conda-forge but Mitsuba is not, so the Dr.Jit engine is
+# installed with pip into the conda environment: pip install drjit mitsuba
+
+{% set version = environ.get("LYCEANEM_VERSION", "0.2.0.dev0") %}
+
 package:
   name: lyceanem
-  version: {{ GIT_DESCRIBE_TAG }}
+  version: {{ version }}
+
 source:
   path: ..
 
-
 build:
+  noarch: python
+  number: 0
   script_env:
-    - CMAKE_GENERATOR=Ninja
+    - SETUPTOOLS_SCM_PRETEND_VERSION
+  script: {{ PYTHON }} -m pip install . -vv --no-deps --no-build-isolation
+
 requirements:
-  build:
-  - python                    # from defaults or conda-forge
-  - pip                       # from defaults or conda-forge
-  - git
-  - conda-forge::numpy
-  - conda-forge::pybind11
-  - conda-forge::cmake
-  - conda-forge::ninja
-  - conda-forge::scikit-build
-#  - {{ compiler('cxx') }}
-
-  # NVIDIA components to build CUDA code (no full runtime)
-  - nvidia::cuda-nvcc
-  - nvidia::cuda-cudart-dev
-  - nvidia::cuda-cudart-static
   host:
-  - python
-  - pip
-  - libboost-python-devel
-  - conda-forge::numpy
-  - conda-forge::pybind11
-  - conda-forge::cmake
-  - conda-forge::ninja
-  - conda-forge::scikit-build
-#  - {{ compiler('cxx') }}
-
-  # NVIDIA components to build CUDA code (no full runtime)
-  - nvidia::cuda-nvcc
-  - nvidia::cuda-cudart-dev
-  - nvidia::cuda-cudart-static
-
+    - python >=3.10
+    - pip
+    - setuptools >=77
+    - setuptools-scm >=8
   run:
+    - python >=3.10
+    - numpy >=1.26
+    - scipy >=1.10
+    - pyvista >=0.43
+    - meshio >=5.3
+  run_constrained:
+    - drjit >=1.0
+    - python-gmsh >=4.11
 
-    - python
-    - conda-forge::numpy
-    - conda-forge::scipy
-    - conda-forge::numba
-    - conda-forge::numba-cuda
-    - conda-forge::cudatoolkit
-    - conda-forge::cupy
-    - conda-forge::importlib_resources
-    - conda-forge::meshio
-    - conda-forge::pyvista>=0.45
-    - conda-forge::python-gmsh
-
-
+test:
+  imports:
+    - lyceanem
+    - lyceanem.plotting
+  commands:
+    - python -m lyceanem --engine numpy
 
 about:
-  home: https://documentation.lyceanem.com/en/latest/
-  summary: >
-    LyceanEM is a Python library for modelling electromagnetic propagation
-    for sensors and communications. You can find the documentation at
-    https://documentation.lyceanem.com/en/latest/
-  license: GPL-3.0
+  home: https://github.com/LyceanEM/LyceanEM-Python
+  doc_url: https://documentation.lyceanem.com/en/latest/
+  dev_url: https://github.com/LyceanEM/LyceanEM-Python
+  summary: Electromagnetic propagation and scattering for antenna arrays on platforms, power beaming and radar cross section
+  description: |
+    LyceanEM combines aperture projection, ray-traced visibility and
+    physical-optics surface currents with exact near- and far-field
+    propagation, in the frequency and time domains. Its kernels run on
+    NumPy or, with Dr.Jit and Mitsuba installed, on GPUs and fast CPUs.
+  license: GPL-3.0-only
   license_file: LICENSE.txt
 
 extra:
   recipe-maintainers:
     - LyceanEM
-
-test:
-  imports:
-    - lyceanem
-    - lyceanem.em
-
-  commands:
-    - python -c "from lyceanem.em import bin_counts_to_numpy; print('bin_counts_to_numpy import successful')"
-    - python -c "from lyceanem.em import bin_triangles_to_numpy; print('bin_triangles_to_numpy import successful')"
-    - python -c "from lyceanem.em import calculate_scattering_brute_force; print('calculate_scattering_brute_force import successful')"
-    - python -c "from lyceanem.em import calculate_scattering_tiles; print('calculate_scattering_tiles import successful')"

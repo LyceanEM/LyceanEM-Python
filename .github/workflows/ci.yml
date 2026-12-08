@@ -1,0 +1,120 @@
+# Tests. Runs on pull requests and by hand, and is called by
+# dev-release.yml and publish.yml before anything is built or published.
+#
+# Only the "tests" job can block a release. The other jobs check things
+# that could not be run where 0.2 was written (real PyPI-installed PyVista,
+# the Dr.Jit engine, a Sphinx build); they report failures without
+# blocking, and should be made blocking once they pass.
+name: Tests
+
+on:
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: Tests (${{ matrix.os }}, Python ${{ matrix.python }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: ubuntu-latest, python: "3.10"}
+          - {os: ubuntu-latest, python: "3.14"}
+          - {os: windows-latest, python: "3.12"}
+          - {os: macos-latest, python: "3.12"}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0              # setuptools-scm needs the tags
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install
+        run: python -m pip install -e ".[test]"
+      - name: Test (NumPy engine)
+        run: python -m pytest -m "not slow" -q -rs
+      - name: Installation check
+        run: python -m lyceanem --engine numpy
+
+  plotting:
+    name: Plotting with PyVista (off screen)
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: pyvista/setup-headless-display-action@v4
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: python -m pip install -e ".[test,viz]"
+      - name: Plotting tests, including real renders
+        run: python -m pytest tests/test_plotting.py -v -rs
+      - name: Render preview figures
+        run: python .github/scripts/render_previews.py plot-previews
+      - uses: actions/upload-artifact@v5
+        with:
+          name: plot-previews
+          path: plot-previews/
+
+  drjit:
+    name: Dr.Jit engine (LLVM backend on CPU)
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install LLVM (Dr.Jit's CPU backend loads libLLVM at run time)
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q llvm
+          LIB=$(find /usr/lib -name 'libLLVM*.so*' -type f 2>/dev/null | sort -V | tail -n 1)
+          echo "Using $LIB"
+          echo "DRJIT_LIBLLVM_PATH=$LIB" >> "$GITHUB_ENV"
+      - name: Install
+        run: python -m pip install -e ".[test,gpu]"
+      - name: Engines
+        run: python -c "import lyceanem as lem; print(lem.available_engines()); print(lem.get_engine('drjit'))"
+      - name: Installation check (Dr.Jit against NumPy)
+        run: python -m lyceanem
+      - name: Dr.Jit against NumPy on every kernel case
+        run: python -m pytest tests/test_engines.py -v -rs
+
+  docs:
+    name: Documentation build (examples not run)
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: python -m pip install -e ".[docs]"
+      - name: Build HTML
+        run: |
+          mkdir -p docs/_build
+          python -m sphinx -b html -w docs/_build/warnings.txt docs/source docs/_build/html
+          echo "### Sphinx: $(grep -c . docs/_build/warnings.txt || true) warning lines" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: docs-html
+          path: docs/_build/

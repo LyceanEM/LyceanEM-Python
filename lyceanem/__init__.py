@@ -1,16 +1,52 @@
-"""LyceanEM : Electromagnetics Modelling for Antenna and Antenna Array Development on Complex Platforms"""
+"""
+LyceanEM: electromagnetics for antenna arrays on platforms, power beaming and RCS.
 
-from __future__ import annotations
+Quick start::
 
-# Version handling using setuptools-scm
-# The _version.py file is automatically generated during build from Git tags
-try:
+    import lyceanem as lem
+
+    body, aperture = lem.data.uav_demo(aperture_spacing=0.015)
+    antenna = lem.Antenna(aperture=aperture, structure=body)
+    pattern = lem.farfield(antenna, excitation=lem.Uniform((0, 1, 0)),
+                           grid=lem.SphericalGrid.regular(2.0), frequency=10e9)
+    pattern.max_directivity()          # dBi
+
+Everything public is importable from here. Units are SI (metres, hertz,
+watts) with angles in degrees named ``*_deg``.
+"""
+from . import beamforming, data, engines, errors, excitation, memory, mesh, plotting, time_domain
+from .engines import available_engines, get_engine
+from .excitation import PerPoint, Steered, Uniform
+from .grids import SphericalGrid
+from .memory import release as release_memory
+from .memory import set_memory_limit
+from .materials import PEC, Impedance
+from .primitives import PointSet, Pose, TriangleMesh
+from .results import (ApertureProjection, CouplingMatrix, DirectivityMap, ElementPatterns,
+                      FarfieldPattern, FieldAtPoints, ScatteringMatrix, TimeSeries)
+from .scene import C0, FREE_SPACE, Antenna, Environment, Medium, Surface
+from .solver import (Solver, aperture_projection, coupling, element_farfields, farfield,
+                     monostatic_rcs, scattering)
+
+try:                                   # written by setuptools-scm at build/install time
     from ._version import version as __version__
-except ImportError:
+except ImportError:                    # a source checkout that was never installed
     __version__ = "0.0.0+unknown"
 
-
-__copyright__ = """\
-© Timothy Pelham 2016-2025
-"""
-__license__ = "GNU Affero General Public License v3"
+__all__ = [
+    # geometry
+    "Pose", "PointSet", "TriangleMesh", "mesh", "data", "plotting",
+    # scene
+    "Antenna", "Environment", "Surface", "PEC", "Impedance", "Medium", "FREE_SPACE", "C0",
+    # excitations and grids
+    "excitation", "Uniform", "Steered", "PerPoint", "SphericalGrid",
+    # models
+    "Solver", "farfield", "element_farfields", "scattering", "coupling", "aperture_projection",
+    "monostatic_rcs", "time_domain", "beamforming",
+    # results
+    "FarfieldPattern", "ElementPatterns", "FieldAtPoints", "CouplingMatrix", "TimeSeries",
+    "ApertureProjection", "ScatteringMatrix", "DirectivityMap",
+    # engines, memory and errors
+    "engines", "get_engine", "available_engines", "memory", "set_memory_limit", "release_memory",
+    "errors",
+]
