@@ -9,7 +9,7 @@ description = "Electromagnetic propagation and scattering for antenna arrays on 
 readme = "README.md"
 license = "GPL-3.0-only"
 license-files = ["LICENSE.txt"]
-authors = [{name = "Timothy Pelham", email = "t.g.pelham@bristol.ac.uk"}]
+authors = [{name = "Timothy Pelham", email = "tgpelham@lyceanem.com"}]
 requires-python = ">=3.10"
 dependencies = ["numpy>=1.26", "scipy>=1.10"]
 classifiers = [

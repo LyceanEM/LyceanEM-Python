@@ -95,7 +95,7 @@ Meshio objects convert both ways with ``from_meshio`` and ``to_meshio``;
 point sets read and write the ``Normals`` and ``Area`` point data that
 LyceanEM 0.1 used.
 
-How fine to mesh
+How refine to mesh
 ----------------
 
 .. list-table::
@@ -106,7 +106,7 @@ How fine to mesh
      - Spacing
      - Why
    * - Scattering surfaces
-     - lambda/10 (lambda/4 at most)
+     - lambda/10 (lambda/2 at most)
      - Each triangle is one physical-optics sample. The centroid rule's
        error falls as the square of the spacing [Dunavant 1985]: on the
        plate test, 0.25 dB at lambda/10 and 0.06 dB at lambda/20.

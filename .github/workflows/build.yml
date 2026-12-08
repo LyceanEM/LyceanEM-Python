@@ -92,7 +92,7 @@ jobs:
           activate-environment: conda-build
           python-version: "3.12"
       - name: Install conda-build
-        run: conda install -y conda-build
+        run: conda install -n base -y conda-build
       - name: Build (the recipe's test section runs python -m lyceanem)
         run: conda build conda --output-folder conda-dist -c conda-forge --override-channels
       - uses: actions/upload-artifact@v5
