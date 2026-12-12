@@ -247,6 +247,10 @@ class Plotter:
             raise ValueError("cent and direction must both be (n, 3)")
         return self.add_mesh(PolyData(c), **kwargs)
 
+    def add_axes_at_origin(self, x_color=None, y_color=None, z_color=None, xlabel="X",
+                           ylabel="Y", zlabel="Z", line_width=2, labels_off=False):
+        self._log("add_axes_at_origin")
+
     def add_axes(self, interactive=None, line_width=2, color=None, x_color=None, y_color=None,
                  z_color=None, xlabel="X", ylabel="Y", zlabel="Z", labels_off=False,
                  box=None, box_args=None, viewport=(0, 0, 0.2, 0.2), **kwargs):
@@ -307,3 +311,13 @@ class Plotter:
 
 def set_plot_theme(theme):
     return None
+
+
+def from_meshio(mesh):
+    """PolyData with the points, triangles and point data of a meshio mesh (PyVista returns an
+    UnstructuredGrid; the 0.1 examples only pass the result to ``add_mesh``)."""
+    faces = [np.concatenate([[3], t]) for b in mesh.cells if b.type == "triangle" for t in b.data]
+    poly = PolyData(mesh.points, faces=np.concatenate(faces) if faces else None)
+    for key, value in mesh.point_data.items():
+        poly.point_data[key] = value
+    return poly

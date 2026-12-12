@@ -43,8 +43,8 @@ on plain NumPy.
 .. note::
    This documentation describes LyceanEM 0.2, the release that introduces
    the typed API and the Dr.Jit engine. Scripts written for 0.1 will keep
-   working through 0.2 with deprecation warnings; see :doc:`migration`.
-   The development builds do not include those wrappers yet.
+   working through 0.2 with deprecation warnings; see :doc:`legacy` and
+   :doc:`migration`.
 
 .. toctree::
    :maxdepth: 2
@@ -77,6 +77,7 @@ on plain NumPy.
 
    api/index
    migration
+   legacy
    changelog
    contributing
 

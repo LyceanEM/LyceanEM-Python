@@ -171,6 +171,11 @@ Traceability
      - Outputs are independent and the radiation sums are linear in the sources, so splitting observers, scatter samples, batches and source splits changes only the order of summation
      - Higham ch. 4 (summation order)
      - ``tests/test_memory.py``: chunked equals unchunked to 1e-9 for every model; simulated out-of-memory retry
+   * - LyceanEM 0.1 wrappers
+     - ``lyceanem.legacy`` and the 0.1 import paths (``lyceanem.models``, ``lyceanem.electromagnetics``, ``lyceanem.geometry``)
+     - Linear models, so 0.1's RMS amplitudes pass through (S = \|E\|²/η); a 0.1 source as an electric current element J = −2E/η; vertex area rule (a third of each triangle); medium from α and β, ε_r = −(γ/k₀)²; wavefront and focusing phase weights
+     - AEE §4.3, §6.7, §7.4, §7.10–7.11; AT ch. 2, §6.3, ch. 12; Dunavant 1985; Mailloux 2017; Brennan 1959; Hannan 1964; Goubau & Schwering 1961
+     - ``tests/test_legacy.py``: every model wrapper equals the 0.2 model it calls; mirror against image theory within 15 %; e^(−αR) to 2e-3; directivity of fields sampled on a sphere against the far-field pattern to 0.05 dB; pulse delay R/c
 
 Not yet implemented, with their grounding: equivalent edge currents [Michaeli
 1984; Ufimtsev 2014]; facet (Gordon) integrals [Gordon 1975]; shooting and

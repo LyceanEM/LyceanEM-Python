@@ -34,7 +34,9 @@ Paper = "https://doi.org/10.21105/joss.05234"
 gpu = ["drjit>=1.0", "mitsuba>=3.6"]
 viz = ["pyvista>=0.43", "meshio>=5.3"]
 mesh = ["gmsh>=4.11", "meshio>=5.3"]
-all = ["lyceanem[gpu,viz,mesh]"]
+# The LyceanEM 0.1 wrappers (lyceanem.legacy): removed with them in 0.3.
+legacy = ["meshio>=5.3", "pyvista>=0.43"]
+all = ["lyceanem[gpu,viz,mesh,legacy]"]
 test = ["pytest>=7"]
 docs = ["sphinx>=7", "sphinx-rtd-theme>=2", "sphinx-gallery>=0.15", "pyvista>=0.43"]
 

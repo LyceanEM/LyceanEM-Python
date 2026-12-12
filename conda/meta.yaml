@@ -47,6 +47,7 @@ test:
   imports:
     - lyceanem
     - lyceanem.plotting
+    - lyceanem.models.frequency_domain
   commands:
     - python -m lyceanem --engine numpy
 

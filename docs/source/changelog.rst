@@ -42,8 +42,16 @@ Documentation
     rewritten for the new API; new examples for radar cross section and
     space-to-ground power beaming.
 Deprecated
-    The 0.1 functions and classes, to be kept as wrappers through 0.2
-    (not yet in the development builds).
+    The 0.1 functions and classes. They are kept through 0.2 as wrappers
+    over the new API under their 0.1 import paths (``lyceanem.base_classes``,
+    ``lyceanem.models``, ``lyceanem.geometry``, ``lyceanem.electromagnetics``,
+    ``lyceanem.utility``, ``lyceanem.tests.reflectordata``), take and return
+    meshio meshes as before, and emit
+    :class:`~lyceanem.errors.LyceanEMDeprecationWarning`. They need meshio
+    (``pip install lyceanem[legacy]``) and are removed in 0.3; see
+    :doc:`legacy`. 0.1's ray tracer, kernels and record types
+    (``lyceanem.raycasting``, ``empropagation``, ``base_types``) have no
+    wrappers and say so when used.
 Packaging
     Pure-Python wheel and a noarch conda package; versions from git tags
     (setuptools-scm). Development builds of the ``DrJit-OverHaul`` branch

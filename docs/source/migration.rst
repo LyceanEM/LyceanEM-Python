@@ -4,7 +4,9 @@ Migrating from LyceanEM 0.1
 LyceanEM 0.2 adds a typed API and a new engine. The 0.1 functions remain
 through 0.2 as thin wrappers over the new API: old scripts run, and each
 legacy call emits a :class:`~lyceanem.errors.LyceanEMDeprecationWarning`
-naming its replacement. The wrappers are removed in 0.3.
+naming its replacement. The wrappers are removed in 0.3. :doc:`legacy`
+lists them, the conventions they follow and the settings they take; this
+page shows how to write each 0.1 call in 0.2.
 
 Old to new
 ----------
@@ -71,6 +73,8 @@ Old to new
    * - ``chunks=n``
      - Automatic
 
+.. _results-that-change:
+
 Results that change
 -------------------
 
@@ -101,10 +105,25 @@ Steering efficiency
     Weighted by solid angle instead of counting grid points.
 Directivity of sampled fields
     Keeps sample areas already present instead of recomputing them.
+Directivity of patterns
+    ``directivity_transform`` and ``antenna_pattern.directivity`` integrate
+    the pattern with the solid-angle element :math:`\cos(el)\,d el\,d az`;
+    0.1 weighted its sum by the sine of the azimuth.
+Received fields
+    Observers receive from every direction. 0.1 multiplied each arrival
+    by the cosine of its angle to the sink's normal.
+
+Through the wrappers two conventions stay as they were in 0.1, so that
+scripts keep their meaning: field amplitudes are RMS (the new API uses peak
+amplitudes), and a source radiates the vector it is given like an electric
+current element (the new API's default is a Huygens aperture). Both are
+described in :doc:`legacy`.
 
 Legacy examples
 ---------------
 
-The 0.1 examples are kept on a separate page of the 0.2 documentation and
-removed with the wrappers in 0.3. Each example in this gallery is the same
-study written for 0.2.
+The 0.1 examples run on the wrappers: examples 1, 2, 5, 6 and 7 were run
+unchanged, and examples 3 and 4 with fewer plate angles (each angle takes
+about 8 s and 12 s on the NumPy engine with two CPU cores). They remain in
+the 0.1 documentation. Each example in this gallery is the same study written
+for 0.2.

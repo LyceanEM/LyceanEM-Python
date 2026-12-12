@@ -13,8 +13,12 @@ Quick start::
 
 Everything public is importable from here. Units are SI (metres, hertz,
 watts) with angles in degrees named ``*_deg``.
+
+Scripts written for LyceanEM 0.1 keep running through 0.2: the 0.1 import
+paths are wrappers over this API (:mod:`lyceanem.legacy`), removed in 0.3.
 """
-from . import beamforming, data, engines, errors, excitation, memory, mesh, plotting, time_domain
+from . import (beamforming, data, engines, errors, excitation, legacy, memory, mesh, plotting,
+               time_domain)
 from .engines import available_engines, get_engine
 from .excitation import PerPoint, Steered, Uniform
 from .grids import SphericalGrid
@@ -49,4 +53,6 @@ __all__ = [
     # engines, memory and errors
     "engines", "get_engine", "available_engines", "memory", "set_memory_limit", "release_memory",
     "errors",
+    # LyceanEM 0.1 compatibility, removed in 0.3
+    "legacy",
 ]
