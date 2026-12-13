@@ -27,6 +27,86 @@ from .primitives import PointSet, TriangleMesh
 # ----------------------------------------------------------------------------
 # Structured shapes
 # ----------------------------------------------------------------------------
+def sphere(radius: float, *, spacing: float, center: Sequence[float] = (0.0, 0.0, 0.0)) -> TriangleMesh:
+    """A geodesic sphere: an icosahedron with every face split into nu^2 triangles.
+
+    Vertices lie on the sphere and normals point outwards. ``nu`` is chosen
+    so that no edge is longer than ``spacing``. The triangles are nearly
+    equilateral and the mesh has no poles, which suits surface-ray tracing
+    (creeping waves) and makes it the reference shape for validation against
+    the Mie series [Bohren & Huffman 1983].
+    """
+    a, h = float(radius), _check_spacing(spacing)
+    if not a > 0:
+        raise InputError(f"radius must be positive; got {radius}")
+    g = (1.0 + 5.0 ** 0.5) / 2.0
+    v = np.array([[-1, g, 0], [1, g, 0], [-1, -g, 0], [1, -g, 0], [0, -1, g], [0, 1, g],
+                  [0, -1, -g], [0, 1, -g], [g, 0, -1], [g, 0, 1], [-g, 0, -1], [-g, 0, 1]], float)
+    v /= np.linalg.norm(v[0])
+    f = np.array([[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4],
+                  [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8],
+                  [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]])
+    # the longest edge of the projected subdivision is about 1.26 x (icosahedron edge / nu)
+    nu = max(1, int(np.ceil(1.27 * 1.0515 * a / h)))
+    ij = [(i, j) for i in range(nu + 1) for j in range(nu + 1 - i)]
+    index = {p: n for n, p in enumerate(ij)}
+    bary = np.array([[nu - i - j, i, j] for i, j in ij], float) / nu
+    tri = [[index[i, j], index[i + 1, j], index[i, j + 1]] for i in range(nu) for j in range(nu - i)]
+    tri += [[index[i + 1, j], index[i + 1, j + 1], index[i, j + 1]]
+            for i in range(nu) for j in range(nu - i - 1)]
+    tri = np.array(tri)
+    parts = []
+    for face in f:
+        pts = bary @ v[face]
+        parts.append((pts / np.linalg.norm(pts, axis=1, keepdims=True), tri))
+    m = _join(parts)
+    return TriangleMesh(m.vertices * a + np.asarray(center, float), m.triangles)
+
+
+def cylinder(radius: float, length: float, *, spacing: float, caps: bool = True) -> TriangleMesh:
+    """A circular cylinder along z, centred on the origin, normals outwards.
+
+    The side is a structured grid of nearly square cells split into
+    triangles; ``caps=True`` closes both ends with triangle fans refined
+    towards the rim. With caps the rims are sharp 90-degree edges; without
+    them they are open boundaries.
+    """
+    a, L, h = float(radius), float(length), _check_spacing(spacing)
+    if not (a > 0 and L > 0):
+        raise InputError("radius and length must be positive")
+    n_phi = max(8, int(np.ceil(2 * np.pi * a / h)))
+    n_z = _cells(L, h)
+    phi = np.arange(n_phi) * (2 * np.pi / n_phi)
+    z = np.linspace(-L / 2, L / 2, n_z + 1)
+    ring = np.stack([a * np.cos(phi), a * np.sin(phi)], 1)
+    verts = np.concatenate([np.c_[ring, np.full(n_phi, zz)] for zz in z])
+    i0 = np.arange(n_phi)
+    i1 = (i0 + 1) % n_phi
+    tris = []
+    for k in range(n_z):
+        lo, hi = k * n_phi, (k + 1) * n_phi
+        tris.append(np.stack([lo + i0, lo + i1, hi + i1], 1))
+        tris.append(np.stack([lo + i0, hi + i1, hi + i0], 1))
+    parts = [(verts, np.concatenate(tris))]
+    if caps:
+        n_r = max(1, int(np.ceil(a / h)))
+        radii = a * np.arange(n_r, 0, -1) / n_r
+        for zz, up in ((L / 2, True), (-L / 2, False)):
+            rings = [np.c_[ring * (rr / a), np.full(n_phi, zz)] for rr in radii]
+            v = np.concatenate(rings + [np.array([[0.0, 0.0, zz]])])
+            t = []
+            for k in range(n_r - 1):
+                lo, hi = k * n_phi, (k + 1) * n_phi
+                t.append(np.stack([lo + i0, hi + i1, lo + i1], 1))
+                t.append(np.stack([lo + i0, hi + i0, hi + i1], 1))
+            c = n_r * n_phi
+            lo = (n_r - 1) * n_phi
+            t.append(np.stack([lo + i0, np.full(n_phi, c), lo + i1], 1))
+            t = np.concatenate(t)
+            parts.append((v, t[:, ::-1] if up else t))
+    return _join(parts)
+
+
 def _grid_patch(origin, u, v, nu: int, nv: int):
     """Vertices and triangles of the parallelogram origin + s u + t v, nu x nv cells.
 
@@ -264,4 +344,5 @@ def check(mesh: TriangleMesh, *, wavelength: Optional[float] = None) -> dict:
     return out
 
 
-__all__ = ["plate", "box", "horn", "aperture_grid", "read", "from_gmsh", "check"]
+__all__ = ["plate", "box", "sphere", "cylinder", "horn", "aperture_grid", "read", "from_gmsh",
+           "check"]

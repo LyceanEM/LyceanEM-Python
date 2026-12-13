@@ -21,6 +21,35 @@ Physics
     (iterative physical optics); true far fields; time domain by
     frequency sweep with shared visibility; long paths with float64
     frames for space-to-ground links.
+Edge currents, creeping waves, materials per triangle
+    :class:`~lyceanem.Physics` selects scattering mechanisms beyond
+    physical optics, per call or per :class:`~lyceanem.Solver`. The
+    default is unchanged and stays the fastest path: physical optics, with
+    every mesh a perfect conductor unless a material is assigned.
+    ``Physics(edges=True)`` adds first-order edge diffraction as Michaeli
+    equivalent edge currents on open boundaries and sharp convex edges, in
+    every model with scattering (:doc:`theory/edges`).
+    ``Physics(creeping=True)`` adds Fock transition and creeping-wave
+    currents on the smooth convex PEC parts of any mesh, for plane waves
+    and for the field of an antenna, in every model with scattering
+    (:doc:`theory/creeping`).
+    :func:`~lyceanem.multistatic_rcs` gives the bistatic scattering
+    matrices for every pair of transmit and receive directions
+    (:class:`~lyceanem.MultistaticScatteringMatrix`).
+    :class:`~lyceanem.CellImpedance` and
+    :meth:`lyceanem.Surface.from_meshio` assign a surface impedance to
+    every triangle; ``Physics(materials="pec")`` ignores assigned
+    materials. :class:`~lyceanem.TensorImpedance`,
+    :class:`~lyceanem.CellTensorImpedance`, :class:`~lyceanem.LayerStack`
+    (:class:`~lyceanem.Layer`) and :class:`~lyceanem.CellMaterials` add
+    anisotropic impedances and layered coatings, per surface or per
+    triangle, in every model with scattering. Edge currents and creeping
+    waves remain perfectly conducting only; coated edges are reported by a
+    :class:`~lyceanem.errors.PhysicsWarning`. Gallery example 12 shows the
+    four kinds of material.
+    :func:`~lyceanem.monostatic_rcs` accepts targets with mixed
+    materials. New meshes :func:`lyceanem.mesh.sphere` and
+    :func:`lyceanem.mesh.cylinder`.
 New models
     :func:`~lyceanem.coupling`, :func:`~lyceanem.monostatic_rcs`; element
     patterns with beamforming by weights; beam maps from the Gram matrix.

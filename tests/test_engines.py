@@ -29,7 +29,9 @@ def results():
 
 
 @pytest.mark.parametrize("case", ["long_hop", "tile_hop", "hop_rays", "hop_tiled", "hop_cached",
-                                  "pw_pec", "pw_imp", "pw_blocked", "pw_2b", "horn"])
+                                  "pw_pec", "pw_imp", "pw_blocked", "pw_2b", "horn",
+                                  "pw_cell", "pw_general", "edge_mono", "edge_hop", "edge_ff", "edge_pw_ff",
+                                  "ff_back_free", "hop_back_free"])
 def test_case_matches_numpy(results, case):
     ref, got = results
     a, b = np.asarray(ref[case]), np.asarray(got[case])

@@ -11,6 +11,8 @@ formula.
 
    propagator
    surface_operators
+   edges
+   creeping
    visibility
    far_field
    numerics

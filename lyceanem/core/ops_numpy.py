@@ -102,6 +102,18 @@ class NumpyOps:
     def exp(self, x):
         return np.exp(x)
 
+    def log(self, x):
+        """Natural logarithm of a positive real array (edge-current fringe functions)."""
+        return np.log(x)
+
+    def to_index(self, x):
+        """A non-negative real array truncated to integer indices (table look-ups)."""
+        return np.asarray(x).astype(np.int64)
+
+    def atan2(self, y, x):
+        """Four-quadrant arctangent, radians in (-pi, pi] (edge-current wedge angles)."""
+        return np.arctan2(y, x)
+
     def select(self, m, a, b):
         return np.where(m, a, b)
 

@@ -50,6 +50,10 @@ class GeometryWarning(LyceanEMWarning):
     """A mesh is usable but suspicious (coarse sampling, degenerate triangles, open surfaces)."""
 
 
+class PhysicsWarning(LyceanEMWarning):
+    """A requested physics option does not cover part of the scene (e.g. edge currents at coated edges)."""
+
+
 class PrecisionWarning(LyceanEMWarning):
     """Float32 rounding may limit accuracy for this geometry or frequency."""
 
@@ -61,5 +65,5 @@ class LyceanEMDeprecationWarning(DeprecationWarning):
 __all__ = [
     "LyceanEMError", "InputError", "GeometryError", "EngineUnavailableError", "EngineError",
     "DeviceMemoryError", "NotSupportedError", "LyceanEMWarning", "NearFieldWarning",
-    "GeometryWarning", "PrecisionWarning", "LyceanEMDeprecationWarning",
+    "GeometryWarning", "PhysicsWarning", "PrecisionWarning", "LyceanEMDeprecationWarning",
 ]

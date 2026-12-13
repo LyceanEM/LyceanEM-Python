@@ -30,7 +30,7 @@ Meshes and data
 ---------------
 
 .. automodule:: lyceanem.mesh
-   :members: plate, box, horn, aperture_grid, read, from_gmsh, check
+   :members: plate, box, sphere, cylinder, horn, aperture_grid, read, from_gmsh, check
 
 .. automodule:: lyceanem.data
    :members: uav_demo
@@ -50,6 +50,23 @@ Scene
 .. autoclass:: lyceanem.PEC
 
 .. autoclass:: lyceanem.Impedance
+
+.. autoclass:: lyceanem.CellImpedance
+   :members:
+
+.. autoclass:: lyceanem.TensorImpedance
+
+.. autoclass:: lyceanem.CellTensorImpedance
+
+.. autoclass:: lyceanem.Layer
+
+.. autoclass:: lyceanem.LayerStack
+   :members: reflection
+
+.. autoclass:: lyceanem.CellMaterials
+
+.. autoclass:: lyceanem.Physics
+   :members:
 
 .. autoclass:: lyceanem.Medium
    :members:
@@ -85,9 +102,11 @@ Models
 
 .. autofunction:: lyceanem.monostatic_rcs
 
+.. autofunction:: lyceanem.multistatic_rcs
+
 .. autoclass:: lyceanem.Solver
    :members: farfield, element_farfields, scattering, coupling, aperture_projection,
-             monostatic_rcs, plan, release, clear_cache
+             monostatic_rcs, multistatic_rcs, plan, release, clear_cache
 
 Results
 -------
@@ -108,6 +127,9 @@ Results
    :members:
 
 .. autoclass:: lyceanem.ApertureProjection
+   :members:
+
+.. autoclass:: lyceanem.MultistaticScatteringMatrix
    :members:
 
 .. autoclass:: lyceanem.ScatteringMatrix

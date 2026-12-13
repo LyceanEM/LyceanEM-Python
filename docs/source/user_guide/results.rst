@@ -35,6 +35,9 @@ complex; analysis is a method of the result.
    * - :class:`~lyceanem.ScatteringMatrix`
      - ``s`` (n_look, 2, 2), ``az_deg``, ``el_deg``
      - ``rcs``
+   * - :class:`~lyceanem.MultistaticScatteringMatrix`
+     - ``s`` (n_tx, n_rx, 2, 2), ``incident_az_deg``, ``incident_el_deg``, ``az_deg``, ``el_deg``
+     - ``rcs``, ``bistatic_angle_deg``, ``monostatic``
    * - :class:`~lyceanem.DirectivityMap`
      - ``d_theta``, ``d_phi``, ``d_total`` (n_el, n_az)
      - ``directivity``, ``steering_efficiency``, ``plot``

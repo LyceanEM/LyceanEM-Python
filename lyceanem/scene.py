@@ -5,13 +5,14 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass, field, replace
-from typing import Literal, Sequence
+from typing import Literal, Mapping, Optional, Sequence
 
 import numpy as np
 
 from . import _validate as V
 from .errors import InputError
-from .materials import PEC, Impedance, Material
+from .materials import (PEC, CellImpedance, CellMaterials, CellTensorImpedance, Impedance, LayerStack,
+                        Material, TensorImpedance, _as_impedance)
 from .primitives import PointSet, Pose, TriangleMesh
 
 EPS0 = 8.8541878188e-12      # F/m, CODATA 2018
@@ -95,6 +96,15 @@ class Surface:
     sample (centroid, normal, area) carrying physical-optics currents
     [AEE §7.10-7.11]; mesh it at lambda/10 or finer for accurate currents,
     lambda/4 at the coarsest.
+
+    Parameters
+    ----------
+    mesh : TriangleMesh
+    material : for the whole surface :class:`~lyceanem.PEC` (default),
+        :class:`~lyceanem.Impedance`, :class:`~lyceanem.TensorImpedance` or
+        :class:`~lyceanem.LayerStack`; per triangle
+        :class:`~lyceanem.CellImpedance`, :class:`~lyceanem.CellTensorImpedance`
+        or :class:`~lyceanem.CellMaterials`.
     """
 
     mesh: TriangleMesh
@@ -103,11 +113,82 @@ class Surface:
     def __post_init__(self) -> None:
         if not isinstance(self.mesh, TriangleMesh):
             raise InputError(f"Surface.mesh must be a TriangleMesh; got {type(self.mesh).__name__}")
-        if not isinstance(self.material, (PEC, Impedance)):
+        if not isinstance(self.material, (PEC, Impedance, TensorImpedance, LayerStack, CellImpedance,
+                                          CellTensorImpedance, CellMaterials)):
             raise InputError(f"unknown material {self.material!r}")
+        if (isinstance(self.material, (CellImpedance, CellTensorImpedance, CellMaterials))
+                and len(self.material) != len(self.mesh)):
+            raise InputError(f"{type(self.material).__name__} has {len(self.material)} values but "
+                             f"the mesh has {len(self.mesh)} triangles")
 
     def transformed(self, pose: Pose) -> Surface:
-        return Surface(self.mesh.transformed(pose), self.material)
+        """The surface moved by a pose; tensor axes turn with it."""
+        return Surface(self.mesh.transformed(pose), self.material._rotated(pose.matrix[:3, :3]))
+
+    def cell_impedance(self) -> np.ndarray:
+        """The scalar surface impedance of every triangle, (T,) complex ohms (0 = PEC).
+
+        Raises if any triangle has a tensor impedance or a layer stack.
+        """
+        if isinstance(self.material, CellImpedance):
+            return self.material.surface_impedance
+        if isinstance(self.material, (PEC, Impedance)):
+            return np.full(len(self.mesh), _as_impedance(self.material), complex)
+        c = self.material._cells(self.mesh)
+        z = c["Z"]
+        if np.all(c["kind"] < 2) and not np.any(z[:, 1:3]) and np.array_equal(z[:, 0], z[:, 3]):
+            return z[:, 0].copy()
+        raise InputError(f"this {type(self.material).__name__} is not one scalar impedance per triangle")
+
+    def pec_cells(self) -> np.ndarray:
+        """Boolean (T,): triangles that are perfect conductors (they can carry edge and Fock currents)."""
+        return self.material._cells(self.mesh)["kind"] == 0
+
+    @classmethod
+    def from_meshio(cls, mesh, *, impedance_key: Optional[str] = None,
+                    material_key: Optional[str] = None, materials: Optional[Mapping] = None,
+                    scale: float = 1.0) -> Surface:
+        """A surface with per-triangle materials from the cell data of a meshio mesh.
+
+        Parameters
+        ----------
+        mesh : ``meshio.Mesh`` (e.g. ``meshio.read("part.msh")``); every
+            triangle block is used, in order.
+        impedance_key : name of a cell-data array holding the surface
+            impedance of each triangle in ohms (real or complex).
+        material_key, materials : name of an integer cell-data array (for
+            gmsh files ``"gmsh:physical"``) and a table ``{id: material}``
+            mapping each id to a :class:`~lyceanem.PEC`, an
+            :class:`~lyceanem.Impedance`, a :class:`~lyceanem.TensorImpedance`,
+            a :class:`~lyceanem.LayerStack` or a number in ohms.
+        scale : converts the file's length unit to metres (0.001 for mm).
+
+        Give ``impedance_key`` or ``material_key`` with ``materials``, not
+        both; with neither the surface is PEC.
+        """
+        blocks = [i for i, b in enumerate(mesh.cells) if b.type == "triangle"]
+        tri = TriangleMesh.from_meshio(mesh)
+        if scale != 1.0:
+            tri = TriangleMesh(tri.vertices * scale, tri.triangles)
+        if impedance_key is not None and material_key is not None:
+            raise InputError("give impedance_key or material_key, not both")
+        if (material_key is None) != (materials is None):
+            raise InputError("material_key and materials go together")
+        key = impedance_key if impedance_key is not None else material_key
+        if key is None:
+            return cls(tri)
+        if key not in mesh.cell_data:
+            raise InputError(f"the mesh has no cell data {key!r}; available: "
+                             f"{sorted(mesh.cell_data)}")
+        data = np.concatenate([np.asarray(mesh.cell_data[key][i]).ravel() for i in blocks])
+        if len(data) != len(tri):
+            raise InputError(f"cell data {key!r} has {len(data)} values for {len(tri)} triangles "
+                             "(zero-area triangles are dropped on import: clean the mesh first)")
+        if impedance_key is not None:
+            return cls(tri, CellImpedance(data))
+        if any(isinstance(m, (TensorImpedance, LayerStack)) for m in materials.values()):
+            return cls(tri, CellMaterials(data, materials))
+        return cls(tri, CellImpedance.from_ids(data, materials))
 
 
 def _as_surface(obj) -> Surface:
@@ -126,7 +207,8 @@ class Environment:
     ----------
     blockers : meshes that block rays but do not scatter.
     scatterers : meshes (PEC) or :class:`~lyceanem.Surface` objects that block rays and,
-        when a model runs with ``scattering >= 1``, carry induced currents.
+        when a model runs with ``scattering >= 1``, carry induced currents. A
+        Surface sets the material of a whole mesh or of each of its triangles.
     """
 
     blockers: Sequence[TriangleMesh] = ()

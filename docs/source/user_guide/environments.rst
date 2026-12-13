@@ -38,6 +38,84 @@ Materials
     conductors, absorbers and thin coatings. The reflection follows the
     local TE/TM transmission-line model at the angle of incidence
     [Senior & Volakis 1995; AEE §5.3-5.4].
+:class:`~lyceanem.CellImpedance`
+    One impedance per triangle of the mesh, 0 for a perfectly conducting
+    triangle. Use it when the material changes over a surface: absorber
+    patches, a radome panel in a metal skin, a part exported with material
+    tags.
+
+:class:`~lyceanem.TensorImpedance`
+    An anisotropic impedance :math:`\mathbf{E}_t = \mathbf{Z}\,\mathbf{J}`
+    with a 2 x 2 matrix and an axis on the surface: corrugations, strip
+    and wire grids, unidirectional composites. The off-diagonal terms
+    couple the two polarisations [Senior & Volakis 1995; Hoppe &
+    Rahmat-Samii 1995]. :class:`~lyceanem.CellTensorImpedance` holds one
+    matrix per triangle.
+:class:`~lyceanem.LayerStack`
+    Layers (:class:`~lyceanem.Layer`: thickness, permittivity,
+    permeability, conductivity, optional resistive sheet) on a metal,
+    free-space or dielectric backing: coatings, Salisbury and Jaumann
+    absorbers, magnetic absorbers, radome walls seen from outside. The
+    reflection at every angle and frequency contains all internal
+    reflections [Chew ch. 2; Orfanidis ch. 6-7], which one impedance cannot
+    give for low-index layers.
+:class:`~lyceanem.CellMaterials`
+    Any of the above per triangle, from an id per triangle and a table.
+
+A mesh with no material is a perfect conductor. That is the fastest path
+(electric currents only) and the default everywhere. Tensor impedances and
+layer stacks work in every model with scattering (near field, far field,
+coupling, RCS, time domain, several bounces). Edge currents and creeping
+waves are computed for the perfectly conducting triangles only; with
+``Physics(edges=True)`` a :class:`~lyceanem.errors.PhysicsWarning` counts
+the coated edges that were left as physical optics. ::
+
+    skin = lem.mesh.read("fuselage.stl")
+    z = np.zeros(len(skin), complex)                 # PEC everywhere ...
+    z[skin.centroids[:, 0] > 2.0] = 150 - 40j        # ... except aft of x = 2 m
+    target = lem.Surface(skin, lem.CellImpedance(z))
+
+    # or from the cell data of a mesh file (gmsh physical groups here)
+    import meshio
+    target = lem.Surface.from_meshio(meshio.read("fuselage.msh"), material_key="gmsh:physical",
+                                     materials={1: lem.PEC(), 2: lem.Impedance(150 - 40j)})
+
+    # a magnetic absorber on some panels and a strip-loaded panel; part_ids holds one tag per triangle
+    ram = lem.LayerStack([lem.Layer(2e-3, relative_permittivity=7 - 0.6j, relative_permeability=1.6 - 1.4j)])
+    grid = lem.TensorImpedance([[5.0, 0.0], [0.0, 900.0]], axis=(1, 0, 0))   # conducts along x
+    target = lem.Surface(skin, lem.CellMaterials(part_ids, {1: lem.PEC(), 2: ram, 3: grid}))
+
+Scattering mechanisms
+---------------------
+
+:class:`~lyceanem.Physics` selects what a model adds to physical optics.
+Pass it to any model (``physics=``) or to a :class:`~lyceanem.Solver`.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 34 66
+
+   * - Option
+     - Effect
+   * - ``Physics()`` (default)
+     - Physical optics on the assigned materials; PEC where none is
+       assigned. Nothing else: the fastest path.
+   * - ``materials="pec"``
+     - Treat every surface as a perfect conductor whatever material it was
+       given: a quick first answer from a multi-material model.
+   * - ``edges=True``
+     - Add the fringe field of sharp convex edges and open boundaries of
+       PEC surfaces (:doc:`/theory/edges`). Any model with scattering.
+   * - ``creeping=True``
+     - Fock transition and creeping-wave currents on smooth convex PEC
+       parts (:doc:`/theory/creeping`). Any model with scattering; those
+       parts then shadow by radiating, not by blocking rays.
+
+::
+
+    fast = lem.monostatic_rcs(target, az_deg=az, el_deg=0.0, frequency=10e9)
+    full = lem.monostatic_rcs(target, az_deg=az, el_deg=0.0, frequency=10e9,
+                              physics=lem.Physics(edges=True, creeping=True))
 
 Scattering orders
 -----------------

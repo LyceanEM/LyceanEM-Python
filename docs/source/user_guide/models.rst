@@ -24,6 +24,10 @@ type. The same keywords appear everywhere:
        scattered field.
    * - ``medium``
      - :class:`~lyceanem.Medium`, default free space.
+   * - ``physics``
+     - :class:`~lyceanem.Physics`: edge currents, creeping waves and
+       forced-PEC mode. Default: physical optics only, PEC where no
+       material is assigned (see :doc:`environments`).
    * - ``engine``, ``precision``
      - See :doc:`engines`.
    * - ``memory_limit``
@@ -58,6 +62,9 @@ type. The same keywords appear everywhere:
    * - :func:`~lyceanem.monostatic_rcs`
      - :class:`~lyceanem.ScatteringMatrix`
      - Radar cross section under plane-wave illumination.
+   * - :func:`~lyceanem.multistatic_rcs`
+     - :class:`~lyceanem.MultistaticScatteringMatrix`
+     - Bistatic cross sections for every transmit and receive direction.
 
 Far fields
 ----------
@@ -152,7 +159,26 @@ A plane wave from each look direction induces physical-optics currents on
 the lit, unshadowed samples, further orders bounce them, and the far field
 back along the look direction gives the scattering matrix in the
 (H, V) = (:math:`\hat\phi, \hat\theta`) basis [Knott et al.; Lee & Pottier
-2009]. One material per target in this release.
+2009]. Targets may mix materials, per surface or per triangle.
+
+.. code-block:: python
+
+   B = lem.multistatic_rcs(target, incident_az_deg=0, incident_el_deg=0,
+                           az_deg=np.linspace(0, 180, 181), el_deg=0, frequency=10e9,
+                           physics=lem.Physics(creeping=True))
+   B.rcs("VV")                  # dBsm, (n_tx, n_rx)
+   B.bistatic_angle_deg()       # 0 = backscatter, 180 = forward scatter
+
+:func:`~lyceanem.multistatic_rcs` pairs every transmit direction with every
+receive direction. The illumination is computed once per transmit direction.
+By default a sample radiates only towards receivers it faces and sees
+(``receive_shadowing=True``), the usual rule for complex targets; it has no
+forward-scatter lobe. ``receive_shadowing=False`` lets the induced currents
+radiate in free space, which keeps that lobe (:math:`4\pi A^2/\lambda^2` for
+a plate). Rounded bodies need more than physical optics at bistatic angles:
+with ``Physics(creeping=True)`` a sphere stays within 0.6 dB of the Mie
+series out to 120 degrees and within 0.2 dB in forward scatter, where
+physical optics is 5 dB off (:doc:`/theory/creeping`).
 
 Reusing work
 ------------

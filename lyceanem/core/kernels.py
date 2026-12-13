@@ -143,15 +143,27 @@ class SampleSet:
     ``pos`` itself (float32, frame coordinates) is kept for ray tests and
     plane-wave / far-field phase, which work within one frame.
 
+    Radiation rules as a source: ``facing=True`` samples radiate only into
+    their front half-space (the PO rule for one-sided surfaces [AEE §7.11]).
+    ``facing=False`` samples radiate everywhere, with shadow rays in every
+    direction. ``back_free=True`` (with facing off) marks samples on a closed
+    body whose current stands for the whole body by surface equivalence
+    [AEE §7.8]: towards directions behind the sample (n . R < 0) the path
+    runs through the body's interior, which is free space in the equivalent
+    problem, so no shadow ray is traced there; in front of it rays are traced
+    as usual. Used for Fock (creeping-wave) currents.
+
     Quadrature: each sample is a midpoint (centroid) quadrature node with
     weight ``w`` = area [Dunavant 1985]. Block origins at sample centroids
     keep offsets, and so float32 rounding, as small as possible [Higham
     ch. 1-2].
     """
 
-    def __init__(self, xp, pos, nrm, w, n, geom_div=0, facing=True, origin=None, block=None):
+    def __init__(self, xp, pos, nrm, w, n, geom_div=0, facing=True, origin=None, block=None,
+                 back_free=False):
         pos, nrm, w = np.asarray(pos, float), np.asarray(nrm, float), np.asarray(w, float)
         self.n, self.geom_div, self.facing = int(n), int(geom_div), bool(facing)
+        self.back_free = bool(back_free)
         self.origin = np.zeros(3) if origin is None else np.asarray(origin, float).reshape(3)
         self.pos = tuple(xp.f(pos[:, k]) for k in range(3))
         self.nrm = tuple(xp.f(nrm[:, k]) for k in range(3))
@@ -359,12 +371,18 @@ def interleave_c(xp, parts, n_groups, n_inner):
     return xp.cplx(re, im)
 
 
-def apply_operator(xp, material, n, E, H, med):
+def apply_operator(xp, material, n, E, H, med, idx=None, active=True, batch=None):
     """Surface operator: incident (E, H) -> equivalent currents (J, M) at each sample.
 
     "pec": physical optics, J = 2 n x H [AEE §7.10-7.11]. "impedance":
     Leontovich surface with oblique TE/TM wave impedances [Senior & Volakis
-    1995; AEE §14.2-14.3]. See ``physics.pec_currents`` and
+    1995; AEE §14.2-14.3]. "cell_impedance": the same Leontovich operator
+    with one impedance per sample, gathered with ``idx`` (the sample index
+    of each lane within the material's array); samples whose impedance is
+    exactly 0 get the PEC operator itself, so a PEC cell of a mixed surface
+    carries the same current as a cell of an all-PEC surface for any
+    illumination (the impedance operator at Zs = 0 equals it only for a
+    locally plane wave). See ``physics.pec_currents`` and
     ``physics.impedance_currents``.
     """
     kind = material.get("type", "pec")
@@ -372,15 +390,74 @@ def apply_operator(xp, material, n, E, H, med):
         return P.pec_currents(xp, n, E, H)
     if kind == "impedance":
         return P.impedance_currents(xp, n, E, H, material["_Zs"], med)
+    if kind == "cell_impedance":
+        if idx is None:
+            raise ValueError("a cell_impedance material needs the sample index of each lane")
+        Zs = xp.gather_c(material["_Zs"], idx, active)
+        Jp, _ = P.pec_currents(xp, n, E, H)
+        Ji, Mi = P.impedance_currents(xp, n, E, H, Zs, med)
+        pec = (xp.abs(xp.real(Zs)) + xp.abs(xp.imag(Zs))) == 0.0
+        zero = xp.czero()
+        return (tuple(xp.select(pec, a, b) for a, b in zip(Jp, Ji)),
+                tuple(xp.select(pec, zero, m) for m in Mi))
+    if kind == "general":
+        if idx is None:
+            raise ValueError("a general material needs the sample index of each lane")
+        return P.general_currents(xp, n, E, H, material["_dev"], idx, med, active, batch)
     raise ValueError(f"unknown material type {kind!r}")
 
 
-def prepare_material(xp, material):
-    """Copy a material dict, turning its constants into opaque kernel parameters."""
+def prepare_material(xp, material, med=None):
+    """Copy a material dict, turning its constants into kernel parameters.
+
+    One impedance becomes an opaque scalar (changing it does not recompile
+    [Jakob et al. 2022]); per-cell impedances become a device array that the
+    operator gathers per sample. A "general" material (tensor impedances and
+    layer stacks, see ``physics.general_currents``) uploads its per-sample
+    arrays and tabulates each stack's reflection coefficients at the
+    frequency, or at every frequency of a sweep, of ``med``.
+    """
     m = dict(material)
     if m.get("type") == "impedance":
         m["_Zs"] = xp.opaque_c(m["Zs"])
+    elif m.get("type") == "cell_impedance":
+        m["_Zs"] = xp.c(np.asarray(m["Zs"], complex))
+    elif m.get("type") == "general" and "_dev" not in m:
+        if med is None:
+            raise ValueError("a general material needs the medium to tabulate its layer stacks")
+        sweep = getattr(med, "per_batch", False)
+        freqs = np.atleast_1d(med.frequencies if sweep else med.frequency)
+        gammas = np.atleast_1d(med.gamma_h if sweep else med.gamma_c)
+        stacks = m["stacks"]
+        cos_t = np.linspace(0.0, 1.0, P.N_THETA)
+        g_te = np.zeros((len(freqs), max(len(stacks), 1), P.N_THETA), complex)
+        g_tm = np.zeros_like(g_te)
+        for b, (f, g) in enumerate(zip(freqs, gammas)):
+            w = 2.0 * math.pi * f                                   # background eps_r, mu_r from gamma, eta
+            mu_b = g * med.eta_c / (1j * w * 1.25663706127e-6)
+            eps_b = g / (1j * w * 8.8541878188e-12 * med.eta_c)
+            for k, st in enumerate(stacks):
+                g_te[b, k], g_tm[b, k] = st.reflection(f, cos_t, eps_b, mu_b)
+        Z = np.asarray(m["Z"], complex)
+        axis = np.asarray(m["axis"], float)
+        m["_dev"] = {"kind": xp.f(np.asarray(m["kind"], float)),
+                     "Z": tuple(xp.c(Z[:, k]) for k in range(4)),
+                     "axis": tuple(xp.f(axis[:, k]) for k in range(3)),
+                     "row": xp.f(np.maximum(np.asarray(m["stack"]), 0).astype(float)),
+                     "rows_per_batch": max(len(stacks), 1),
+                     "g_te": xp.c(g_te.ravel()), "g_tm": xp.c(g_tm.ravel())}
     return m
+
+
+def has_magnetic(material):
+    """True if the material's operator returns magnetic currents (anything but PEC)."""
+    return material.get("type", "pec") != "pec"
+
+
+def lane_sample(xp, n, n_batch):
+    """Sample index o of every lane in the (batch, sample) layout b * n + o."""
+    lane = xp.arange(n_batch * n)
+    return lane - (lane // n) * n
 
 
 def add_vec(a, b):
@@ -628,8 +705,9 @@ def hop(xp, scene, src, J, M, obs, n_batch, med, n_split=None, r_min=1e-5, n_til
             word = xp.gather_u(vis.words, o * vis.n_words + (i >> 5), active)
             v = active & xp.has_bit(word, i & 31)
         elif trace:
+            test = cand & (P.dot(ns, Rh) > 0.0) if src.back_free else cand
             v = cand & ~xp.ray_occluded(scene, _ray_origin(ps, ns, src.facing), Rh,
-                                        _ray_length(Rs, src.facing), cand)
+                                        _ray_length(Rs, src.facing), test)
         else:
             v = cand
 
@@ -899,8 +977,9 @@ def far_field(xp, scene, src, J, M, dirs, n_batch, med, n_split=None, n_tile=Non
         ns = gather3(xp, src.nrm, ig, active)
         w = xp.gather_f(src.w, ig, active)
         cand = active & (P.dot(ns, r) > 0.0) if src.facing else active
+        test = cand & (P.dot(ns, r) > 0.0) if src.back_free else cand
         v = cand if scene is None else cand & ~xp.ray_occluded(scene, _ray_origin(ps, ns, src.facing),
-                                                               r, BIG, cand)
+                                                               r, BIG, test)
         coef = P.far_field_coef(xp, r, (ps[0] - ox, ps[1] - oy, ps[2] - oz), w, med_l)
         new = []
         for j in range(n_tile):
@@ -1014,18 +1093,20 @@ def horn_monostatic(xp, scene, target, horn, J_horn, M_horn, n_pose, med, materi
     instead of assuming plane-wave illumination [Knott, RCS Measurements 1993].
     """
     n_batch = n_pose * n_pol
-    material = prepare_material(xp, material)
+    material = prepare_material(xp, material, med)
     nt = lane_normals(xp, target, n_batch)
 
+    oi = lane_sample(xp, target.n, n_batch)
+
     E, H = hop(xp, scene, horn, J_horn, M_horn, target, n_batch, med)
-    J, M = apply_operator(xp, material, nt, E, H, med)
+    J, M = apply_operator(xp, material, nt, E, H, med, oi)
     J_tot, M_tot = J, M
     vis = visibility_for(xp, scene, target, target, cache_visibility and n_bounces >= 2,
                          max_vis_bytes)
     for _ in range(2, n_bounces + 1):
         xp.eval(*(J or ()), *(M or ()))
         E, H = hop(xp, scene, target, J, M, target, n_batch, med, vis=vis)
-        J, M = apply_operator(xp, material, nt, E, H, med)
+        J, M = apply_operator(xp, material, nt, E, H, med, oi)
         J_tot, M_tot = add_vec(J_tot, J), add_vec(M_tot, M)
     xp.eval(*(J_tot or ()), *(M_tot or ()))
 
@@ -1081,7 +1162,9 @@ def plane_wave_monostatic(xp, scene, target, looks, med, material, n_split=None)
     """Single-bounce PO RCS: incidence, visibility, operator and radiation in ONE kernel.
 
     Each lane handles one look and both transmit polarisations, so the
-    illumination ray is traced once per (look, sample).
+    illumination ray is traced once per (look, sample). ``material`` may be
+    PEC, one impedance or one impedance per sample ("cell_impedance",
+    gathered inside the loop).
     Returns S[look, rx, tx] (complex, sqrt(m^2), phase referenced to the origin);
     sigma = |S|^2.
 
@@ -1092,7 +1175,7 @@ def plane_wave_monostatic(xp, scene, target, looks, med, material, n_split=None)
     Knott et al.; IEEE Std 1502]. Validated against the analytic PO plate
     RCS, 4 pi A^2 / lambda^2 cos^2 sinc^2 [AEE §11.3].
     """
-    material = prepare_material(xp, material)
+    material = prepare_material(xp, material, med)
     n_look, n_t = looks.n, target.n
     if n_split is None:
         n_split = choose_split(xp, n_look, n_t)
@@ -1116,7 +1199,7 @@ def plane_wave_monostatic(xp, scene, target, looks, med, material, n_split=None)
         new = []
         for tx, e in enumerate((p, t)):                 # H then V, same ray
             E, H = P.plane_wave(xp, pos, k_hat, e, med)
-            Jc, Mc = apply_operator(xp, material, n, E, H, med)
+            Jc, Mc = apply_operator(xp, material, n, E, H, med, i, active)
             dF = P.far_field_term(xp, r, pos, Jc, Mc, w, med)
             new += [acc[3 * tx + k] + xp.select(vis, dF[k], zero) for k in range(3)]
         return (i + n_split, *new)
@@ -1134,7 +1217,7 @@ def plane_wave_currents(xp, scene, target, looks, med, material):
     First-order PO currents (``apply_operator``) where n . r > 0 and the
     shadow ray towards the source is clear [AEE §7.10-7.11; Knott et al.].
     """
-    material = prepare_material(xp, material)
+    material = prepare_material(xp, material, med)
     n_look, n_t = looks.n, target.n
     lane = xp.arange(n_look * n_t)
     look = lane // n_t
@@ -1149,7 +1232,7 @@ def plane_wave_currents(xp, scene, target, looks, med, material):
     Js, Ms = [], []
     for e in (p, t):
         E, H = P.plane_wave(xp, pos, k_hat, e, med)
-        Jc, Mc = apply_operator(xp, material, n, E, H, med)
+        Jc, Mc = apply_operator(xp, material, n, E, H, med, o)
         Js.append(None if Jc is None else tuple(xp.select(vis, c, zero) for c in Jc))
         Ms.append(None if Mc is None else tuple(xp.select(vis, c, zero) for c in Mc))
     merge = lambda C: None if C[0] is None else tuple(          # noqa: E731
@@ -1220,17 +1303,18 @@ def plane_wave_monostatic_multibounce(xp, scene, target, looks, med, material, n
     truncation of the first-bounce field that GO-PO omits; the two approach
     each other as the plates grow [Griesser & Balanis 1987].
     """
-    mat = prepare_material(xp, material)
+    mat = prepare_material(xp, material, med)
     n_batch = 2 * looks.n
     J, M = plane_wave_currents(xp, scene, target, looks, med, material)
     J_tot, M_tot = J, M
     nt = lane_normals(xp, target, n_batch)
+    oi = lane_sample(xp, target.n, n_batch)
     vis = visibility_for(xp, scene, target, target, cache_visibility and n_bounces >= 2,
                          max_vis_bytes)
     for _ in range(2, n_bounces + 1):
         xp.eval(*(J or ()), *(M or ()))
         E, H = hop(xp, scene, target, J, M, target, n_batch, med, vis=vis)
-        J, M = apply_operator(xp, mat, nt, E, H, med)
+        J, M = apply_operator(xp, mat, nt, E, H, med, oi)
         J_tot, M_tot = add_vec(J_tot, J), add_vec(M_tot, M)
     xp.eval(*(J_tot or ()), *(M_tot or ()))
     return far_field_monostatic(xp, scene, target, looks, J_tot, M_tot, med)

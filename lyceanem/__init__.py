@@ -24,13 +24,15 @@ from .excitation import PerPoint, Steered, Uniform
 from .grids import SphericalGrid
 from .memory import release as release_memory
 from .memory import set_memory_limit
-from .materials import PEC, Impedance
+from .materials import (PEC, CellImpedance, CellMaterials, CellTensorImpedance, Impedance, Layer,
+                        LayerStack, Physics, TensorImpedance)
 from .primitives import PointSet, Pose, TriangleMesh
 from .results import (ApertureProjection, CouplingMatrix, DirectivityMap, ElementPatterns,
-                      FarfieldPattern, FieldAtPoints, ScatteringMatrix, TimeSeries)
+                      FarfieldPattern, FieldAtPoints, MultistaticScatteringMatrix, ScatteringMatrix,
+                      TimeSeries)
 from .scene import C0, FREE_SPACE, Antenna, Environment, Medium, Surface
 from .solver import (Solver, aperture_projection, coupling, element_farfields, farfield,
-                     monostatic_rcs, scattering)
+                     monostatic_rcs, multistatic_rcs, scattering)
 
 try:                                   # written by setuptools-scm at build/install time
     from ._version import version as __version__
@@ -41,15 +43,17 @@ __all__ = [
     # geometry
     "Pose", "PointSet", "TriangleMesh", "mesh", "data", "plotting",
     # scene
-    "Antenna", "Environment", "Surface", "PEC", "Impedance", "Medium", "FREE_SPACE", "C0",
+    "Antenna", "Environment", "Surface", "PEC", "Impedance", "TensorImpedance", "Layer", "LayerStack",
+    "CellImpedance", "CellTensorImpedance", "CellMaterials", "Physics", "Medium",
+    "FREE_SPACE", "C0",
     # excitations and grids
     "excitation", "Uniform", "Steered", "PerPoint", "SphericalGrid",
     # models
     "Solver", "farfield", "element_farfields", "scattering", "coupling", "aperture_projection",
-    "monostatic_rcs", "time_domain", "beamforming",
+    "monostatic_rcs", "multistatic_rcs", "time_domain", "beamforming",
     # results
     "FarfieldPattern", "ElementPatterns", "FieldAtPoints", "CouplingMatrix", "TimeSeries",
-    "ApertureProjection", "ScatteringMatrix", "DirectivityMap",
+    "ApertureProjection", "ScatteringMatrix", "MultistaticScatteringMatrix", "DirectivityMap",
     # engines, memory and errors
     "engines", "get_engine", "available_engines", "memory", "set_memory_limit", "release_memory",
     "errors",

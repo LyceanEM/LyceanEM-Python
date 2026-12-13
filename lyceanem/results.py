@@ -348,6 +348,55 @@ class ScatteringMatrix:
 
 
 @dataclass(frozen=True, eq=False)
+class MultistaticScatteringMatrix:
+    """Polarimetric scattering matrices for every pair of transmit and receive directions.
+
+    Attributes
+    ----------
+    incident_az_deg, incident_el_deg : (n_tx,) directions towards the transmitter
+    az_deg, el_deg : (n_rx,) directions towards the receivers
+    s : (n_tx, n_rx, 2, 2) complex, sqrt(m^2), index [tx direction, rx
+        direction, rx polarisation, tx polarisation] with 0 = H (phi_hat)
+        and 1 = V (theta_hat) of the antenna's own direction, so the entry
+        for equal directions is the monostatic matrix of
+        :class:`ScatteringMatrix` [Lee & Pottier 2009]; phase referenced to
+        the origin. ``sigma = |S|^2`` is the bistatic radar cross section
+        4 pi r^2 |E_s|^2 / |E_i|^2 [Knott et al.; IEEE Std 1502].
+    """
+
+    incident_az_deg: np.ndarray
+    incident_el_deg: np.ndarray
+    az_deg: np.ndarray
+    el_deg: np.ndarray
+    s: np.ndarray
+    frequency: float
+
+    def rcs(self, polarisation: str = "VV", *, db: bool = True) -> np.ndarray:
+        """Bistatic sigma (n_tx, n_rx) for 'HH', 'HV', 'VH' or 'VV' (rx then tx), dBsm by default."""
+        idx = {"H": 0, "V": 1}
+        if len(polarisation) != 2 or any(c not in idx for c in polarisation):
+            raise InputError("polarisation must be one of 'HH', 'HV', 'VH', 'VV'")
+        sig = np.abs(self.s[:, :, idx[polarisation[0]], idx[polarisation[1]]]) ** 2
+        return _to_db(sig) if db else sig
+
+    def bistatic_angle_deg(self) -> np.ndarray:
+        """Angle between the transmit and receive directions, (n_tx, n_rx): 0 is backscatter, 180 forward."""
+        def unit(az, el):
+            a, e = np.radians(az), np.radians(el)
+            return np.stack([np.cos(e) * np.cos(a), np.cos(e) * np.sin(a), np.sin(e)], -1)
+        c = unit(self.incident_az_deg, self.incident_el_deg) @ unit(self.az_deg, self.el_deg).T
+        return np.degrees(np.arccos(np.clip(c, -1.0, 1.0)))
+
+    def monostatic(self, tolerance_deg: float = 1e-6) -> ScatteringMatrix:
+        """The entries whose transmit and receive directions coincide, as a :class:`ScatteringMatrix`."""
+        i, j = np.nonzero(self.bistatic_angle_deg() <= tolerance_deg)
+        if len(i) == 0:
+            raise InputError("no receive direction coincides with a transmit direction")
+        return ScatteringMatrix(self.incident_az_deg[i], self.incident_el_deg[i], self.s[i, j],
+                                self.frequency)
+
+
+@dataclass(frozen=True, eq=False)
 class DirectivityMap:
     """Best directivity achieved when the array is steered to each direction of a grid."""
 
@@ -379,4 +428,4 @@ class DirectivityMap:
 
 
 __all__ = ["FarfieldPattern", "ElementPatterns", "FieldAtPoints", "CouplingMatrix", "TimeSeries",
-           "ApertureProjection", "ScatteringMatrix", "DirectivityMap"]
+           "ApertureProjection", "ScatteringMatrix", "MultistaticScatteringMatrix", "DirectivityMap"]

@@ -171,15 +171,113 @@ Traceability
      - Outputs are independent and the radiation sums are linear in the sources, so splitting observers, scatter samples, batches and source splits changes only the order of summation
      - Higham ch. 4 (summation order)
      - ``tests/test_memory.py``: chunked equals unchunked to 1e-9 for every model; simulated out-of-memory retry
+   * - Impedance per triangle
+     - ``lyceanem.materials.CellImpedance``, ``kernels.apply_operator`` ("cell_impedance"), ``lyceanem.scene.Surface.from_meshio``
+     - Leontovich operator with Z_s gathered per sample; Z_s = 0 cells use J = 2 n̂ × H itself
+     - Senior & Volakis 1995; AEE §7.10–7.11, §14.2–14.3
+     - ``tests/test_physics.py`` (cells): mixed plate = sum of its halves run separately, plane wave 1e-16 and near field 3e-15
+   * - Tensor impedance and layer stacks
+     - ``lyceanem.materials.TensorImpedance``, ``LayerStack``, ``CellTensorImpedance``, ``CellMaterials``; ``physics.general_currents``, ``incidence_frame``; ``kernels.prepare_material``
+     - E_t = Z J: J = 2 (Z + Z_w)⁻¹ E_inc, Z_w = diag(η cos θ, η / cos θ) in the (TM, TE) frame; stack: generalised reflection coefficient of tangential E carried outwards layer by layer, tabulated in cos θ per frequency
+     - Senior & Volakis 1995 §2; Hoppe & Rahmat-Samii 1995; Chew ch. 2; Orfanidis ch. 6–7; AEE §5.5
+     - ``tests/test_physics.py`` (materials, impedance): Fresnel half-space 1e-16; plates = −Γ of three stacks 5e-6 and the tensor reflection matrix 2e-13; mixed mesh = its parts 1e-15; time domain = frequency domain 8e-14; impedance plates against the exact two-sided strip 0.3 dB (main lobe), 1.3 dB (first sidelobe)
+   * - Exact 2-D references for impedance bodies
+     - ``tests/validate_physics.py``: ``sheet_strip``, ``ibc_tm``, ``ibc_cylinder``
+     - Two-sided impedance sheet = resistive sheet R = Z/2 + conductive sheet R* = 1/(2Z), decoupled on a plane; boundary integral equation for E_t = Z n̂ × H; cylinder series; other polarisation by duality Z → η²/Z
+     - Senior & Volakis 1995 ch. 2–3; Harrington 1968 ch. 4; Peterson et al. 1998 §2
+     - Integral equation = series 1e-4; optical theorem 1.5e-4; Z → 0 = PEC EFIE 0.013 dB
+   * - Edge classification
+     - ``topology.edge_table``, ``edges.edges_from_mesh``
+     - Welded mesh; boundary edges as half-planes (N = 2), convex creases as wedges with exterior angle Nπ; midpoint samples along each edge
+     - AEE §13.3; Keller 1962; Dunavant 1985
+     - ``tests/test_physics.py`` (wedges): plate, box, capped and open cylinder, sphere
+   * - Fringe functions of a wedge face
+     - ``edges.fringe_coefficients``
+     - P_s, P_h = residues of the Sommerfeld–Macdonald face current at cos w = −μ, minus the PO edge term on a lit face; three algebraically identical stable forms
+     - Sommerfeld 1896; Michaeli 1986a; Ufimtsev 2014; DLMF 4.19.6, §24.2
+     - ``tests/test_physics.py`` (fringe): defining cotangent formula 1.4e-12 over 20,000 wedges; float32 = float64 1.5e-6 at the removable singularities. On the prototype: exact half-plane current 1.1e-12, Keller cone 1.9e-12
+   * - Fringe current moment and equivalent edge currents
+     - ``edges.fringe_moment``, ``_face_moment``, ``michaeli_currents``, ``fringe_edge_currents``
+     - Strip integral of (exact − PO) current along the grazing diffracted ray; V = V_x x̂_f + V_z t̂_f; I, M of Michaeli from the transverse part of V
+     - Michaeli 1984; Michaeli 1986a; Knott 1985; Mitzner 1974; KP 1974
+     - ``tests/test_physics.py`` (strip, square): PO + edges within 0.20 dB (plate) and 0.32 dB (square cylinder, N = 1.5) of a 2-D moment method. H along the edges of the plate against the exact dual strip: 3.4 dB to 30°, 4.9 dB to 60° (first-order limit). On the prototype: Michaeli 1984 eq. (31) to 1.2e-11
+   * - Edge kernels
+     - ``edges.edge_monostatic``, ``edge_incidence``, ``edge_hop``, ``edge_far_field``; ``lyceanem.solver.Solver._edge_incidence``
+     - Far zone of each edge element: E = −γη G (V − (V·R̂)R̂) dl; incidence direction from the Poynting vector; first order (source → edge → observer)
+     - Michaeli 1984 eq. (1); AEE §6.6–6.7, §7.11
+     - ``tests/test_physics.py`` (chains): point and far-field kernels = plane-wave kernel to 6.6e-4 from 400 m; blocker removes the return; ``tests/test_engines.py`` cases edge_mono, edge_hop, edge_ff
+   * - 2-D moment-method reference
+     - ``tests/validate_physics.py: mom_tm``
+     - TM EFIE on a PEC contour, pulse basis and point matching; σ_3D = σ_2D · 2L²/λ in the principal plane
+     - Peterson et al. 1998 §2.1; AEE §12.2; Knott et al.
+     - Reference only (independent of the package)
+   * - Fock functions
+     - ``creeping.fock_integral``, ``fock_residues``, ``fock_exact``, ``fock_GF``
+     - g, f as contour integrals of exp(−jξt)/w₂′, 1/w₂ and as residue series over the zeros of Ai′, Ai; lit forms ĝ, f̂ = g, f · exp(−jξ³/3); table with PO limit and first residue
+     - Fock 1965; Logan & Yee 1962; Pathak et al. 1980; DLMF §9.2, §9.9, §3.5
+     - ``tests/test_physics.py`` (fock): contour = residues 1.2e-14; g(0) = 1.39938, |f(0)| = 0.77582; deep-lit limits; table 2.7e-6
+   * - Smooth-surface geometry of a mesh
+     - ``creeping.MeshBody``
+     - Angle-weighted corner normals per smooth fan; shape operator per face by least squares on the edges; principal and Gaussian curvatures; convex faces
+     - Thuermer & Wuethrich 1998; Max 1999; Rusinkiewicz 2004; do Carmo 1976
+     - ``tests/test_physics.py`` (geometry): sphere curvatures within 1.6 %, cylinder within 0.4 %, box has no curved faces
+   * - Surface-ray tracing
+     - ``creeping.MeshBody.launch``, ``trace``, ``_jacobi``
+     - Shadow boundary as the zero line of n̂·k̂; straightest geodesics unfolded across edges; ξ′ = (k/2)^(1/3) κ^(2/3); ray-tube width from the Jacobi equation W″ + K W = 0, W(0) = 1, W′(0) = 0; caustics as sign changes
+     - Polthier & Schmies 1998; do Carmo 1976 §5.5; Keller & Levy 1959
+     - ``tests/test_physics.py`` (geometry): helix arc length, axial advance and ξ on a cylinder mesh within 0.3 %; W = 1 on a developable surface
+   * - Creeping-wave and transition currents
+     - ``creeping.MeshBody.ray_currents``, ``lit_currents``, ``creeping_look``
+     - J = A D e^(−jk(k̂·Q₁+s))/η [(ê·n̂₁) g(ξ) t̂ − j(ê·b̂₁) f(ξ)/m (b̂ + T t̂)]; lit form with ĝ, f̂ in the frame of the ray continued back; families summed, rays of a family averaged; blended into PO over ξ = −5…−4
+     - Fock 1965; Pathak et al. 1980; Pathak et al. 1981; Keller & Levy 1959
+     - ``tests/test_physics.py`` (cylinder): current on a cylinder mesh against the exact series at 90° and 60° incidence, soft ≤ 0.55 dB / 3.6°, hard ≤ 1.03 dB / 5.7° to −40 dB
+   * - Creeping-wave RCS correction
+     - ``creeping.creeping_monostatic``, ``lyceanem.solver.Solver.monostatic_rcs``
+     - Far-zone radiation of J − J_PO over the changed faces with no facing test (surface equivalence on the closed surface); added to the PO scattering matrix
+     - AEE §6.7, §7.8; Knott et al.
+     - ``tests/test_physics.py`` (sphere, guards): sphere meshes against Mie, ka = 8–20: 0.27 dB max (PO alone 1.08 dB); jittered and lat-long meshes 0.02 dB at ka = 14; no change on a box; blocker removes the return
+   * - Exact references for curved bodies
+     - ``tests/validate_physics.py: mie_backscatter``, ``cylinder_series``
+     - Mie series of a PEC sphere; eigenfunction series of the PEC circular cylinder for TM_z and TE_z at oblique incidence (transverse wavenumber k sin β)
+     - Bohren & Huffman 1983 §4.4; AEE §11.5, §11.8
+     - Reference only; Mie checked at ka = 1.03 (3.655 πa²) and ka → ∞ (πa²)
+   * - Physics options and the PEC fast path
+     - ``lyceanem.materials.Physics``, ``lyceanem.solver._material_core``
+     - Default: PO on assigned materials, PEC where none (electric currents only, one fused kernel per hop); edges, creeping and forced PEC are opt-in
+     - AEE §7.10–7.11; Knott et al.
+     - ``tests/test_physics.py``: default run equals the PEC kernel bit for bit; forced PEC = PEC target
+   * - Multistatic RCS
+     - ``lyceanem.solver.Solver.multistatic_rcs``, ``lyceanem.results.MultistaticScatteringMatrix``, ``edges.plane_wave_at_edges``
+     - Currents per transmit direction radiated to every receive direction; S = √(4π) F·ê_rx in the (φ̂, θ̂) basis of each antenna; receive shadowing (facing and shadow ray) or free radiation by surface equivalence
+     - AEE §6.7, §7.8, §7.11; Knott et al.; Lee & Pottier 2009; IEEE Std 1502
+     - ``tests/test_physics.py`` (bistatic): equal directions = monostatic_rcs to 1e-15; plate forward lobe 4πA²/λ²; sphere against the bistatic Mie series
+   * - Fock currents for the field of a source
+     - ``creeping.fock_current``, ``poynting_directions``, ``lyceanem.solver.Solver._fock_currents``, ``_CreepSet``
+     - Shadow boundary from the Poynting direction of the incident field; launch amplitudes ηH·b̂₁ and E·b̂₁; diverging rays W′(0) = 1/d; lit-side amplitudes from the local field
+     - Fock 1965; Pathak et al. 1980; Keller & Levy 1959; AEE ch. 1
+     - ``tests/test_physics.py`` (source, dipole): far source = plane wave to 1.2 %; radial dipole near a sphere against the exact series, lit side 0.21 dB, shadow 0.50 dB
+   * - Radiation of Fock currents and shadowing
+     - ``kernels.SampleSet(back_free=True)``, ``kernels.hop``, ``kernels.far_field``, ``lyceanem.solver._Context.los_scene``
+     - Surface equivalence on the closed body: no facing test, no shadow ray through the body's interior; the body's shadow and forward-scatter lobe are the radiation of its lit-side current
+     - AEE §7.8; Harrington ch. 3; Knott et al.
+     - ``tests/test_physics.py`` (bistatic, dipole): forward-scatter lobe of a sphere within 0.17 dB of Mie; total field in the shadow of a sphere
+   * - Exact reference: dipole near a sphere
+     - ``tests/validate_physics.py: radial_dipole_sphere``, ``mie_bistatic``
+     - TM_r Debye potential of a radial dipole outside a PEC sphere; bistatic Mie amplitudes S₁, S₂
+     - Harrington §6-9; Bohren & Huffman 1983 §4.4; DLMF §14.10
+     - Reference only; the dipole series without the sphere equals the package's propagator to 4e-11
    * - LyceanEM 0.1 wrappers
      - ``lyceanem.legacy`` and the 0.1 import paths (``lyceanem.models``, ``lyceanem.electromagnetics``, ``lyceanem.geometry``)
      - Linear models, so 0.1's RMS amplitudes pass through (S = \|E\|²/η); a 0.1 source as an electric current element J = −2E/η; vertex area rule (a third of each triangle); medium from α and β, ε_r = −(γ/k₀)²; wavefront and focusing phase weights
      - AEE §4.3, §6.7, §7.4, §7.10–7.11; AT ch. 2, §6.3, ch. 12; Dunavant 1985; Mailloux 2017; Brennan 1959; Hannan 1964; Goubau & Schwering 1961
      - ``tests/test_legacy.py``: every model wrapper equals the 0.2 model it calls; mirror against image theory within 15 %; e^(−αR) to 2e-3; directivity of fields sampled on a sphere against the far-field pattern to 0.05 dB; pulse delay R/c
 
-Not yet implemented, with their grounding: equivalent edge currents [Michaeli
-1984; Ufimtsev 2014]; facet (Gordon) integrals [Gordon 1975]; shooting and
-bouncing rays [Ling et al. 1989]; layer stacks [AEE §5.5; Orfanidis ch. 6–7];
+Not yet implemented, with their grounding: multiple (edge-to-edge) and
+corner diffraction and impedance wedges [Ufimtsev 2014; AEE ch. 14]; creeping
+waves on impedance surfaces and with a uniform caustic correction
+[Pathak et al. 1981]; facet (Gordon) integrals [Gordon
+1975]; shooting and bouncing rays [Ling et al. 1989]; layer stacks
+[AEE §5.5; Orfanidis ch. 6–7];
 analytic near-singular integration [Wilton et al. 1984; Graglia 1993];
 atmospheric and ionospheric path terms [ITU-R P.676, P.618, P.531]; embedded
 element patterns [Pozar 1994].
@@ -194,7 +292,7 @@ Books
 
 **[AT]** C. A. Balanis, *Antenna Theory: Analysis and Design*, 4th ed., Wiley, 2016.
 
-**[Harrington]** R. F. Harrington, *Time-Harmonic Electromagnetic Fields*, IEEE Press reissue, 2001; ch. 3 (equivalence, induction, reciprocity and reaction).
+**[Harrington]** R. F. Harrington, *Time-Harmonic Electromagnetic Fields*, IEEE Press reissue, 2001; ch. 3 (equivalence, induction, reciprocity and reaction); §6-9 (dipole and conducting sphere).
 
 **[Jackson]** J. D. Jackson, *Classical Electrodynamics*, 3rd ed., Wiley, 1999; §10.5–10.7 (Kirchhoff, vector equivalents, Smythe–Kirchhoff formula; exp(−iωt)).
 
@@ -204,7 +302,17 @@ Books
 
 **[Tai 1994]** C.-T. Tai, *Dyadic Green Functions in Electromagnetic Theory*, 2nd ed., IEEE Press, 1994.
 
-**[Chew]** W. C. Chew, *Waves and Fields in Inhomogeneous Media*, IEEE Press, 1995; ch. 7 (dyadic Green's functions).
+**[Chew]** W. C. Chew, *Waves and Fields in Inhomogeneous Media*, IEEE Press, 1995; ch. 2 (planarly layered media, generalised reflection coefficients), ch. 7 (dyadic Green's functions).
+
+**[Hoppe & Rahmat-Samii 1995]** D. J. Hoppe and Y. Rahmat-Samii, *Impedance Boundary Conditions in Electromagnetics*, Taylor & Francis, 1995.
+
+**[Harrington 1968]** R. F. Harrington, *Field Computation by Moment Methods*, Macmillan, 1968; ch. 4 (pulse and point-matching solutions, charge by differences).
+
+**[Kildal 1990]** P.-S. Kildal, "Artificially soft and hard surfaces in electromagnetics", *IEEE Trans. Antennas Propag.*, 38(10), 1537–1544, 1990.
+
+**[Luebbers 1984]** R. J. Luebbers, "Finite conductivity uniform GTD versus knife edge diffraction in prediction of propagation path loss", *IEEE Trans. Antennas Propag.*, 32(1), 70–76, 1984.
+
+**[Michaeli 1987]** A. Michaeli, "Equivalent currents for second-order diffraction by the edges of perfectly conducting polygonal surfaces", *IEEE Trans. Antennas Propag.*, 35(2), 183–190, 1987.
 
 **[Senior & Volakis 1995]** T. B. A. Senior and J. L. Volakis, *Approximate Boundary Conditions in Electromagnetics*, IEE, 1995.
 
@@ -236,6 +344,18 @@ Papers
 **[Obelleiro et al. 1995]** F. Obelleiro-Basteiro, J. L. Rodríguez and R. J. Burkholder, "An iterative physical optics approach for analyzing the electromagnetic scattering by large open-ended cavities", *IEEE Trans. Antennas Propag.* 43(4), 356–361, 1995, doi:10.1109/8.376032. ✓
 
 **[Griesser & Balanis 1987]** T. Griesser and C. A. Balanis, "Backscatter analysis of dihedral corner reflectors using physical optics and the physical theory of diffraction", *IEEE Trans. Antennas Propag.* 35(10), 1137ff., 1987. ✓
+
+**[Michaeli 1986a]** A. Michaeli, "Elimination of infinities in equivalent edge currents, part I: fringe current components", *IEEE Trans. Antennas Propag.* 34(7), 912–918, 1986.
+
+**[Keller 1962]** J. B. Keller, "Geometrical theory of diffraction", *J. Opt. Soc. Am.* 52(2), 116–130, 1962.
+
+**[KP 1974]** R. G. Kouyoumjian and P. H. Pathak, "A uniform geometrical theory of diffraction for an edge in a perfectly conducting surface", *Proc. IEEE* 62(11), 1448–1461, 1974.
+
+**[Sommerfeld 1896]** A. Sommerfeld, "Mathematische Theorie der Diffraction", *Math. Ann.* 47, 317–374, 1896.
+
+**[Knott 1985]** E. F. Knott, "The relationship between Mitzner's ILDC and Michaeli's equivalent currents", *IEEE Trans. Antennas Propag.* 33(1), 112–114, 1985.
+
+**[Mitzner 1974]** K. M. Mitzner, "Incremental length diffraction coefficients", Tech. Rep. AFAL-TR-73-296, Northrop Corp., 1974.
 
 **[Michaeli 1984]** A. Michaeli, "Equivalent edge currents for arbitrary aspects of observation", *IEEE Trans. Antennas Propag.* 32(3), 252–258, 1984, doi:10.1109/TAP.1984.1143303. ✓
 
@@ -289,6 +409,33 @@ Standards
 **[ITU-R P.618]** Propagation data and prediction methods for Earth–space telecommunication systems (rain, scintillation).
 
 **[ITU-R P.531]** Ionospheric effects on Earth–space paths (delay, scintillation, Faraday rotation).
+
+**[Logan & Yee 1962]** N. A. Logan and K. S. Yee, "A mathematical model for diffraction by convex surfaces", in *Electromagnetic Waves*, R. E. Langer, ed., Univ. of Wisconsin Press, 1962, 139–180.
+
+**[Keller & Levy 1959]** B. R. Levy and J. B. Keller, "Diffraction by a smooth object", *Comm. Pure Appl. Math.* 12(1), 159–209, 1959.
+
+**[Pathak et al. 1980]** P. H. Pathak, W. D. Burnside and R. J. Marhefka, "A uniform GTD analysis of the diffraction of electromagnetic waves by a smooth convex surface", *IEEE Trans. Antennas Propag.* 28(5), 631–642, 1980.
+
+**[Pathak et al. 1981]** P. H. Pathak, N. Wang, W. D. Burnside and R. G. Kouyoumjian, "A uniform GTD solution for the radiation from sources on a convex surface", *IEEE Trans. Antennas Propag.* 29(4), 609–622, 1981.
+
+**[Polthier & Schmies 1998]** K. Polthier and M. Schmies, "Straightest geodesics on polyhedral surfaces", in *Mathematical Visualization*, H.-C. Hege and K. Polthier, eds., Springer, 1998, 135–150.
+
+**[Thuermer & Wuethrich 1998]** G. Thürmer and C. A. Wüthrich, "Computing vertex normals from polygonal facets", *J. Graphics Tools* 3(1), 43–46, 1998.
+
+**[Max 1999]** N. Max, "Weights for computing vertex normals from facet normals", *J. Graphics Tools* 4(2), 1–6, 1999.
+
+**[Rusinkiewicz 2004]** S. Rusinkiewicz, "Estimating curvatures and their derivatives on triangle meshes", *Proc. 2nd Int. Symp. 3D Data Processing, Visualization and Transmission (3DPVT)*, 486–493, 2004.
+
+**[Peterson et al. 1998]** A. F. Peterson, S. L. Ray and R. Mittra, *Computational Methods for Electromagnetics*, IEEE Press, 1998; §2.1 (TM scattering from PEC cylinders by the EFIE).
+
+**[Fock 1965]** V. A. Fock, *Electromagnetic Diffraction and Propagation Problems*, Pergamon Press, 1965.
+
+**[Bohren & Huffman 1983]** C. F. Bohren and D. R. Huffman, *Absorption and Scattering of Light by Small Particles*, Wiley, 1983; ch. 4 (Mie theory).
+
+**[do Carmo 1976]** M. P. do Carmo, *Differential Geometry of Curves and Surfaces*, Prentice-Hall, 1976; §5.5 (Jacobi fields and conjugate points).
+
+**[DLMF]** *NIST Digital Library of Mathematical Functions*, https://dlmf.nist.gov; §3.5 (quadrature), §4.19 (Laurent series of the cotangent), §9.2 and §9.9 (Airy functions and their zeros), §24.2 (Bernoulli numbers).
+
 
 Entries marked ✓ were checked against publisher or index records on
 6 December 2026; Balanis section numbers were checked against published

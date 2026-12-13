@@ -27,12 +27,13 @@ from .core import physics as P
 from .engines import EngineName, Precision
 from .errors import InputError, NotSupportedError
 from .excitation import Excitation
+from .materials import Physics
 from .primitives import PointSet
 from .results import TimeSeries
 from .scene import FREE_SPACE, Antenna, Environment, Medium
 from . import memory as M
 from .memory import check_result_size
-from .solver import (Solver, _Context, _as_antenna, _check_scattering, _check_sinks,
+from .solver import (Solver, _Context, _as_antenna, _check_scattering, _check_sinks, _source_centre,
                      aperture_currents)
 
 
@@ -41,6 +42,7 @@ def scattering(sources: Antenna | PointSet, sinks: PointSet, *, excitation: Exci
                environment: Optional[Environment] = None, scattering: int = 0,
                line_of_sight: bool = True, medium: Medium = FREE_SPACE,
                num_samples: Optional[int] = None, band: Optional[tuple[float, float]] = None,
+               physics: Optional[Physics] = None,
                solver: Optional[Solver] = None, engine: EngineName = "auto",
                precision: Optional[Precision] = None,
                memory_limit: M.MemoryLimit = None) -> TimeSeries:
@@ -60,6 +62,12 @@ def scattering(sources: Antenna | PointSet, sinks: PointSet, *, excitation: Exci
         is zero-padded to it.
     band : (f_low, f_high) Hz to model; default every positive-frequency bin
         where the signal spectrum exceeds 1e-6 of its peak.
+    physics : :class:`~lyceanem.Physics`, optional. ``Physics(edges=True)`` adds
+        the fringe field of the scatterers' edges at every frequency (the
+        edge samples are spaced for the highest one);
+        ``Physics(creeping=True)`` the Fock currents of smooth convex PEC
+        parts, with one surface-ray trace per frequency. Default physical
+        optics only.
     solver : reuse a :class:`~lyceanem.Solver` (and its cached scenes and
         memory limit); otherwise a one-off solver is made and released.
     memory_limit : working-memory budget for a one-off solver (see
@@ -84,17 +92,18 @@ def scattering(sources: Antenna | PointSet, sinks: PointSet, *, excitation: Exci
     solver = solver or Solver(engine, precision, memory_limit=memory_limit)
     try:
         return _run(solver, antenna, sinks, excitation, s, n, sample_rate, environment,
-                    scattering, line_of_sight, medium, band)
+                    scattering, line_of_sight, medium, band, physics)
     finally:
         if own:
             solver.release()
 
 
 def _run(solver, antenna, sinks, excitation, s, n, sample_rate, environment, scattering,
-         line_of_sight, medium, band) -> TimeSeries:
+         line_of_sight, medium, band, physics=None) -> TimeSeries:
     """The sweep, in frequency chunks and sink chunks sized by the solver's memory plan."""
     xp = solver.xp
     sc = _check_scattering(scattering, solver.engine)
+    ph = solver._physics(physics)
 
     S = np.fft.rfft(s, n)
     f_all = np.fft.rfftfreq(n, 1.0 / sample_rate)
@@ -122,10 +131,11 @@ def _run(solver, antenna, sinks, excitation, s, n, sample_rate, environment, sca
         src = K.SampleSet(xp, ap.positions, ap.normals, ap.areas, len(ap), facing=True,
                           origin=ap.origin, block=solver._block(ap, f_top))
         n_scat = sum(len(x.mesh) for x in geo.surfaces) if sc else 0
-        step = solver._batch_step(plan, len(freqs), n_sink, n_scat)
         # every hop's geometry is shared by all frequency chunks, so visibility masks pay off
-        ctx = _Context(solver, plan, scene, geo.surfaces if sc else [], f_top,
-                       repeats=-(-len(freqs) // step))
+        ctx = _Context(solver, plan, scene, geo.surfaces if sc else [], f_top, physics=ph,
+                       wavelength=medium.phase_velocity / f_top, occluders=geo.occluders)
+        step = solver._batch_step(plan, len(freqs), n_sink, n_scat, ctx.n_edge)
+        ctx.repeats = -(-len(freqs) // step)
         H_f = np.zeros((len(freqs), n_sink, 3), complex)
 
         def run(c0, c1):
@@ -134,23 +144,33 @@ def _run(solver, antenna, sinks, excitation, s, n, sample_rate, environment, sca
             nb = len(fc)
             med = P.MediumSweep(xp, fc, eps_r=complex(medium.relative_permittivity),
                                 mu_r=complex(medium.relative_permeability))
-            Js, Ms = [], []
+            Js, Ms, centres = [], [], []
             for f in fc:                               # currents per frequency (b * N + i)
                 E = np.asarray(excitation.resolve(ap, wavelength=medium.phase_velocity / f,
                                                   radiator=antenna.radiator, eta=eta), complex)
                 J, Mc = aperture_currents(E, ap, antenna.radiator, eta)
                 Js.append(J)
                 Ms.append(Mc)
+                if ctx.creep is not None:
+                    centres.append(_source_centre(ap.positions, ap.areas, J, Mc, eta))
             J = None if Js[0] is None else K.upload_currents(xp, np.concatenate(Js))
             Mc = None if Ms[0] is None else K.upload_currents(xp, np.concatenate(Ms))
             del Js, Ms
             out = H_f[c0:c1]
             if line_of_sight:
-                solver._to_points(ctx, src, J, Mc, nb, med, sinks, out, None, 0, ctx.repeats, "ap")
+                solver._to_points(ctx, src, J, Mc, nb, med, sinks, out, None, 0, ctx.repeats, "ap",
+                                  scene=ctx.los_scene)
             if sc and ctx.n_scat:
-                Jt, Mt = solver._bounces(ctx, src, J, Mc, nb, med, sc, ctx.repeats, "ap")
+                Jt, Mt, Jc = solver._scattered(ctx, src, J, Mc, nb, med, sc, ctx.repeats, "ap",
+                                               np.array(centres))
                 solver._to_points(ctx, ctx.scat_src, Jt, Mt, nb, med, sinks, out, None, 0,
                                   ctx.repeats, "scat")
+                if Jc is not None:                     # one surface-ray trace per frequency
+                    solver._to_points(ctx, ctx.creep.samples, Jc, None, nb, med, sinks, out, None, 0,
+                                      ctx.repeats, "creep", scene=ctx.creep.scene)
+                if ctx.n_edge:
+                    inc = solver._edge_incidence(ctx, src, J, Mc, nb, med, ctx.repeats, "ap")
+                    solver._edges_to_points(ctx, inc, nb, med, sinks, out, None, 0)
 
         M.run_chunked(len(freqs), step, run, xp, what="frequencies", on_oom=ctx.drop_caches)
 

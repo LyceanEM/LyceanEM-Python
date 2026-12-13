@@ -4,7 +4,11 @@ These check that two backends compute the same thing; the physics itself is
 validated against analytic and independent references in validate_core.py
 (see REFERENCES.md). The cases cover every kernel path: plane-wave PO (PEC,
 impedance, blocked), two-bounce IPO, the horn chain, visibility masks, tiled
-and cached hops, a long-path hop across frames and a tile array.
+and cached hops, a long-path hop across frames and a tile array; per-cell
+impedance gathered inside the plane-wave kernel; the general operator (PEC,
+tensor-impedance and layer-stack samples side by side); and the edge-current kernels
+(plane wave, incidence + near-field hop, far field, plane-wave incidence for
+bistatic RCS) and the radiation rule of Fock currents (``back_free``).
 """
 import os
 import sys
@@ -12,7 +16,8 @@ import sys
 import numpy as np
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-from lyceanem.core import geometry as Geo, kernels as K, physics as P  # noqa: E402
+from lyceanem.core import edges as ED, geometry as Geo, kernels as K, physics as P  # noqa: E402
+from lyceanem.materials import Layer, LayerStack  # noqa: E402
 
 LAM = 299792458.0 / 2.56e9
 L, W = 0.1524 * 7 / 4, 0.1524
@@ -58,7 +63,40 @@ def run_cases(xp):
                         30, 30, 0.06, 0.06, (0.7, -0.7j), origin=[0, 300.0, 5e4], block=40.0)
     wts = np.exp(1j * rng.uniform(0, 2 * np.pi, (2, 16)))
     flat = lambda EH: np.array([xp.to_numpy(c) for c in sum(EH, ())])  # noqa: E731
+
+    # per-cell impedance (a third of the cells PEC) and the plate's edge currents
+    zs = np.where(np.arange(len(pos)) % 3 == 0, 0.0, 140 - 35j + 3.0 * np.arange(len(pos)))
+    kind = np.arange(len(pos)) % 3                                   # PEC, tensor, layer stack in turn
+    ang = 0.37 * np.arange(len(pos))
+    Zt = np.tile(np.array([120 - 40j, 30 + 10j, 30 + 10j, 400 + 90j]), (len(pos), 1)) * (kind == 1)[:, None]
+    general = {"type": "general", "kind": kind, "Z": Zt,
+               "axis": np.c_[np.cos(ang), np.sin(ang), np.zeros(len(pos))],
+               "stack": np.where(kind == 2, np.arange(len(pos)) % 2, -1),
+               "stacks": [LayerStack([Layer(6e-3, 7 - 0.6j, 1.6 - 1.4j)]),
+                          LayerStack([Layer(LAM / 4, sheet_impedance=376.730313412)])]}
+    edges = ED.Edges(xp, ED.edges_from_mesh(verts, faces, LAM / 8))
+    Jc_plate = K.upload_currents(xp, rng.normal(size=(2 * len(pos), 3)) + 1j * rng.normal(size=(2 * len(pos), 3)))
+    n_b = 2 * len(phis)
+    Eh, Hh = K.hop(xp, sc, horn, K.upload_currents(xp, Jh), K.upload_currents(xp, Mh), edges.samples,
+                   n_b, med)
+    inc = ED.edge_incidence(xp, edges, Eh, Hh, n_b, med)
+    obs = K.SampleSet(xp, np.array([[3.0, 1.0, 0.5], [2.0, -2.0, 1.0], [-1.0, 0.5, 3.0]]),
+                      np.tile([0, 0, 1.0], (3, 1)), np.ones(3), 3, facing=False)
+    dirs = K.upload_directions(xp, [[1.0, 0.1, 0.2], [0.5, 0.5, 0.5], [0.2, -0.3, 1.0]])
+    Ep, Hp = ED.plane_wave_at_edges(xp, sc, edges, looks, med)
+    inc_pw = ED.edge_incidence(xp, edges, Ep, Hp, n_b, med)
+    back = K.SampleSet(xp, pos, nrm, area, len(pos), facing=False, back_free=True)   # as Fock currents radiate
     return {
+        "edge_pw_ff": np.array([xp.to_numpy(c) for c in
+                                ED.edge_far_field(xp, sc, edges, inc_pw, dirs, n_b, med)]),
+        "ff_back_free": np.array([xp.to_numpy(c) for c in
+                                  K.far_field(xp, sc_blocked, back, Jc_plate, None, dirs, 2, med)]),
+        "hop_back_free": flat(K.hop(xp, sc_blocked, back, Jc_plate, None, obs, 2, med)),
+        "pw_cell": K.plane_wave_monostatic(xp, sc, tgt, looks, med, {"type": "cell_impedance", "Zs": zs}),
+        "pw_general": K.plane_wave_monostatic(xp, sc, tgt, looks, med, general),
+        "edge_mono": ED.edge_monostatic(xp, sc, edges, looks, med),
+        "edge_hop": flat(ED.edge_hop(xp, sc, edges, inc, obs, n_b, med)),
+        "edge_ff": np.array([xp.to_numpy(c) for c in ED.edge_far_field(xp, sc, edges, inc, dirs, n_b, med)]),
         "long_hop": flat(K.hop(xp, None, far, Jl, None, gnd, 2, med)),
         "tile_hop": flat(K.tile_hop(xp, tiles, K.upload_weights(xp, wts),
                                     K.upload_directions(xp, [[0, -0.006, -1.0], [0.004, 0, -1.0]]),

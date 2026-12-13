@@ -547,6 +547,118 @@ def impedance_currents(xp, n, E, H, Zs, med, cos_min=1e-3):
     return J, M
 
 
+N_THETA = 257            # samples of cos(theta) in a layer-stack table: interpolation error < 1e-3
+
+
+def incidence_frame(xp, n, E, H, cos_min=1e-3):
+    """Local plane-of-incidence frame of a field at a surface: (p, s, cos_theta, E_p, E_s).
+
+    The direction of travel is that of the Poynting vector Re(E x H*)
+    [AEE ch. 1]; p is its tangential part (the TM direction), s = n x p (TE),
+    cos_theta = -k . n floored at cos_min, and E_p, E_s are the tangential
+    incident components. At normal incidence any tangential p will do. The
+    construction of ``impedance_currents``, shared by the general operator.
+    """
+    Hc = (xp.conj(H[0]), xp.conj(H[1]), xp.conj(H[2]))
+    S = (xp.real(E[1] * Hc[2] - E[2] * Hc[1]),
+         xp.real(E[2] * Hc[0] - E[0] * Hc[2]),
+         xp.real(E[0] * Hc[1] - E[1] * Hc[0]))
+    inv_s = xp.rcp(xp.maximum(xp.sqrt(dot(S, S)), 1e-30))
+    k_hat = (S[0] * inv_s, S[1] * inv_s, S[2] * inv_s)
+    kn = dot(k_hat, n)
+    cos_t = xp.maximum(-kn, cos_min)
+    kt = (k_hat[0] - kn * n[0], k_hat[1] - kn * n[1], k_hat[2] - kn * n[2])
+    kt_norm = xp.sqrt(dot(kt, kt))
+    ax = xp.select(xp.abs(n[2]) < 0.9, 1.0, 0.0)
+    a = (1.0 - ax, 0.0 * ax, ax)
+    u = cross(n, a)
+    inv_u = xp.rsqrt(xp.maximum(dot(u, u), 1e-30))
+    u = (u[0] * inv_u, u[1] * inv_u, u[2] * inv_u)
+    use_kt = kt_norm > 1e-6
+    inv_kt = xp.rcp(xp.maximum(kt_norm, 1e-30))
+    p = tuple(xp.select(use_kt, kt[i] * inv_kt, u[i]) for i in range(3))
+    s_dir = cross(n, p)
+    return p, s_dir, cos_t, cdot_r(xp, E, p), cdot_r(xp, E, s_dir)
+
+
+def general_currents(xp, n, E, H, mat, idx, med, active=True, batch=None):
+    """Equivalent currents on samples that are PEC, tensor-impedance or layer-stack cells.
+
+    ``mat`` holds, per sample (gathered with ``idx``): kind (0 PEC, 1
+    impedance tensor, 2 layer stack), the tensor Z = [[z_uu, z_uv], [z_vu,
+    z_vv]] in the cell's tangent basis (u, v = n x u), the axis u, and the
+    row of the stack's reflection table. With E_p, E_s the tangential
+    incident field in the plane-of-incidence frame (``incidence_frame``) and
+    the wave impedances Z_w = diag(eta cos(theta), eta / cos(theta)):
+
+    * tensor impedance, boundary condition E_tan = Z J with J = n x H
+      [Senior & Volakis 1995 §2]: the incident wave is a source 2 E_inc of
+      internal impedance Z_w loaded by Z (rotated into the (p, s) frame), so
+      J = 2 (Z + Z_w)^-1 E_inc and E_tan = Z J. A scalar Z gives
+      ``impedance_currents``; off-diagonal terms couple TE and TM.
+    * layer stack: the reflection coefficients of tangential E at the outer
+      face, Gamma_TM and Gamma_TE, read from a table in cos(theta) (linear
+      interpolation) that contains every internal reflection [Chew ch. 2;
+      Orfanidis ch. 6-7]: E_tan = (1 + Gamma) E_inc and
+      J = (1 - Gamma) E_inc / Z_w per polarisation.
+    * PEC: J = 2 n x H, M = 0 (``pec_currents``).
+
+    In all cases M = E_tan x n [AEE §7.8]. ``batch`` is the batch index of
+    each lane when the table has one block per frequency.
+    """
+    kind = xp.gather_f(mat["kind"], idx, active)
+    p, s_dir, cos_t, Ep, Es = incidence_frame(xp, n, E, H)
+    z_tm = rmul(xp, med.eta, cos_t)
+    z_te = rmul(xp, med.eta, xp.rcp(cos_t))
+
+    # tensor impedance in the (p, s) frame
+    u = tuple(xp.gather_f(a, idx, active) for a in mat["axis"])
+    c, sn = dot(u, p), -dot(u, s_dir)                 # p = c u + sn v with v = n x u
+    zuu, zuv, zvu, zvv = (xp.gather_c(a, idx, active) for a in mat["Z"])
+    cc, ss, cs = c * c, sn * sn, c * sn
+    z_pp = rmul(xp, zuu, cc) + rmul(xp, zuv + zvu, cs) + rmul(xp, zvv, ss)
+    z_ps = rmul(xp, zvv - zuu, cs) + rmul(xp, zuv, cc) - rmul(xp, zvu, ss)
+    z_sp = rmul(xp, zvv - zuu, cs) - rmul(xp, zuv, ss) + rmul(xp, zvu, cc)
+    z_ss = rmul(xp, zuu, ss) - rmul(xp, zuv + zvu, cs) + rmul(xp, zvv, cc)
+    a_pp, a_ss = z_pp + z_tm, z_ss + z_te
+    inv_det = rmul(xp, cinv(xp, a_pp * a_ss - z_ps * z_sp), 2.0)
+    Jp_t = (a_ss * Ep - z_ps * Es) * inv_det
+    Js_t = (a_pp * Es - z_sp * Ep) * inv_det
+    Etp_t = z_pp * Jp_t + z_ps * Js_t
+    Ets_t = z_sp * Jp_t + z_ss * Js_t
+
+    # layer stack: table look-up in cos(theta)
+    row = xp.gather_f(mat["row"], idx, active)
+    if batch is not None:
+        row = row + batch * float(mat["rows_per_batch"])
+    t = cos_t * float(N_THETA - 1)
+    t = -xp.maximum(-t, -(float(N_THETA - 1) - 1e-4))
+    i0 = xp.to_index(t)
+    w1 = t - i0
+    base = xp.to_index(row * float(N_THETA)) + i0
+    stack = kind > 1.5
+    g_tm = (rmul(xp, xp.gather_c(mat["g_tm"], base, stack), 1.0 - w1)
+            + rmul(xp, xp.gather_c(mat["g_tm"], base + 1, stack), w1))
+    g_te = (rmul(xp, xp.gather_c(mat["g_te"], base, stack), 1.0 - w1)
+            + rmul(xp, xp.gather_c(mat["g_te"], base + 1, stack), w1))
+    Jp_l = (Ep - g_tm * Ep) * cinv(xp, z_tm)
+    Js_l = (Es - g_te * Es) * cinv(xp, z_te)
+    Etp_l = Ep + g_tm * Ep
+    Ets_l = Es + g_te * Es
+
+    Jp = xp.select(stack, Jp_l, Jp_t)
+    Js = xp.select(stack, Js_l, Js_t)
+    Etp = xp.select(stack, Etp_l, Etp_t)
+    Ets = xp.select(stack, Ets_l, Ets_t)
+    pec = kind < 0.5
+    zero = xp.czero()
+    J_pec, _ = pec_currents(xp, n, E, H)
+    J = tuple(xp.select(pec, J_pec[i], rmul(xp, Jp, p[i]) + rmul(xp, Js, s_dir[i])) for i in range(3))
+    # M = E_tan x n, with p x n = -s and s x n = p
+    M = tuple(xp.select(pec, zero, rmul(xp, Ets, p[i]) - rmul(xp, Etp, s_dir[i])) for i in range(3))
+    return J, M
+
+
 def reaction_term(xp, E, H, J_rx, M_rx, w):
     """Reaction of a field with a receiving source: (E . J_rx - H . M_rx) w, bilinear.
 
