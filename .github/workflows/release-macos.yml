@@ -1,22 +1,27 @@
 # macOS checks of a release, kept apart from publish.yml so that GitHub's
-# macOS runners, which can be unavailable for hours, never hold a release
-# back. publish.yml starts this workflow once the release is on PyPI and
-# does not wait for it, so a run stuck waiting for a macOS runner cannot
-# delay PyPI or conda, mark the release run as failed, or hold up the next
-# release (publish.yml runs one release at a time).
+# macOS runners, which are often short, never hold a release back.
+# publish.yml starts this workflow once the release is on PyPI and does not
+# wait for it, so a run stuck waiting for a macOS runner cannot delay PyPI or
+# conda, mark the release run as failed, or hold up the next release
+# (publish.yml runs one release at a time).
 #
-# For lyceanem X.Y.Z (tag vX.Y.Z) it, in three independent jobs:
-#   1. runs the tests on macOS on the tagged commit, as ci.yml's "tests" job
-#      does on Linux and Windows before the release;
-#   2. installs X.Y.Z from PyPI and checks it with python -m lyceanem;
-#   3. installs X.Y.Z from anaconda.org (label main) and checks it the same way.
+# For lyceanem X.Y.Z (tag vX.Y.Z) it runs three independent macOS jobs, each
+# needing one runner:
+#   1. the tests on the tagged commit, on every supported Python in turn
+#      (tests.yml, python-versions.yml), checking it builds as X.Y.Z;
+#   2. X.Y.Z installed from PyPI on the oldest and the newest supported
+#      Python, each checked with python -m lyceanem;
+#   3. the same from anaconda.org (label main).
 #
 # A failure here does not undo or block anything: it says the release has a
-# problem on macOS, to be fixed in the next release.
+# problem on macOS, to be fixed in the next release. When GitHub has no
+# macOS runner for a job it gives up after about 15 minutes ("not acquired
+# by Runner of type hosted even after multiple attempts"); use "Re-run failed
+# jobs" on the run later.
 #
 # To check a release again, or one made before this workflow existed, start
 # it from the Actions tab ("Release - macOS checks" > Run workflow, branch
-# master) with the version, for example 0.2.0.
+# master) with the version, for example 0.2.1.
 name: Release - macOS checks
 run-name: macOS checks of lyceanem ${{ inputs.version }}
 
@@ -24,7 +29,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: Released version to check, for example 0.2.0 (tag v0.2.0)
+        description: Released version to check, for example 0.2.1 (tag v0.2.1)
         type: string
         required: true
 
@@ -39,33 +44,20 @@ env:
   VERSION: ${{ inputs.version }}
 
 jobs:
-  # timeout-minutes counts only from when a runner picks a job up; time spent
-  # waiting for a macOS runner is not limited here (GitHub gives up after a day).
+  versions:
+    uses: ./.github/workflows/python-versions.yml
 
   tests:
-    name: Tests (macOS, Python 3.12)
-    runs-on: macos-latest
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          ref: refs/tags/v${{ inputs.version }}
-          fetch-depth: 0              # setuptools-scm needs the tags
-          persist-credentials: false
-      - uses: actions/setup-python@v6
-        with:
-          python-version: "3.12"
-      - name: Install
-        run: python -m pip install -e ".[test]"
-      - name: Built from the release tag
-        run: python -c "import lyceanem, os, sys; print(lyceanem.__version__); sys.exit(lyceanem.__version__ != os.environ['VERSION'])"
-      - name: Test (NumPy engine)
-        run: python -m pytest -m "not slow" -q -rs
-      - name: Installation check
-        run: python -m lyceanem --engine numpy
+    uses: ./.github/workflows/tests.yml
+    with:
+      linux-windows: false
+      macos: true
+      ref: refs/tags/v${{ inputs.version }}
+      expect-version: ${{ inputs.version }}
 
   pypi:
-    name: Install from PyPI (macOS)
+    name: Install from PyPI (macOS, oldest and newest Python)
+    needs: versions
     runs-on: macos-latest
     timeout-minutes: 30
     defaults:
@@ -74,26 +66,50 @@ jobs:
     steps:
       - uses: actions/setup-python@v6
         with:
-          python-version: "3.12"
-      - name: Install
+          python-version: ${{ needs.versions.outputs.ends-lines }}
+      - name: Install and check on each version
+        env:
+          PYTHONS: ${{ join(fromJSON(needs.versions.outputs.ends), ' ') }}
         run: |
-          for attempt in 1 2 3 4 5 6 7 8 9 10; do
-            if python -m pip install --no-cache-dir "lyceanem==$VERSION"; then
-              exit 0
+          failed=""
+          for v in $PYTHONS; do
+            echo "::group::Python $v"
+            base=$(command -v "python$v") || base=""
+            if [ -z "$base" ]; then
+              for candidate in "$RUNNER_TOOL_CACHE/Python/$v".*/*/bin/python3; do
+                if [ -x "$candidate" ]; then base="$candidate"; fi
+              done
             fi
-            echo "not on the PyPI index yet; waiting 30 s"
-            sleep 30
+            py="$RUNNER_TEMP/venv-$v/bin/python"
+            installed=no
+            if [ -n "$base" ] && "$base" -m venv "$RUNNER_TEMP/venv-$v"; then
+              for attempt in 1 2 3 4 5 6 7 8 9 10; do
+                if "$py" -m pip install --no-cache-dir "lyceanem==$VERSION"; then
+                  installed=yes
+                  break
+                fi
+                echo "not on the PyPI index yet; waiting 30 s"
+                sleep 30
+              done
+            fi
+            if [ "$installed" = yes ] &&
+               "$py" -c "import lyceanem, os, sys; sys.exit(lyceanem.__version__ != os.environ['VERSION'])" &&
+               "$py" -m lyceanem --engine numpy; then
+              echo "| PyPI | Python $v | passed |" >> "$GITHUB_STEP_SUMMARY"
+            else
+              failed="$failed $v"
+              echo "::error::lyceanem $VERSION from PyPI failed on macOS with Python $v"
+              echo "| PyPI | Python $v | FAILED |" >> "$GITHUB_STEP_SUMMARY"
+            fi
+            echo "::endgroup::"
           done
-          exit 1
-      - name: Check
-        run: |
-          python -c "import lyceanem, os, sys; sys.exit(lyceanem.__version__ != os.environ['VERSION'])"
-          python -m lyceanem --engine numpy
+          [ -z "$failed" ]
 
   conda:
-    name: Install from anaconda.org (macOS)
+    name: Install from anaconda.org (macOS, oldest and newest Python)
+    needs: versions
     runs-on: macos-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     defaults:
       run:
         shell: bash -el {0}
@@ -102,24 +118,37 @@ jobs:
         with:
           miniforge-version: latest
           conda-remove-defaults: "true"
-          activate-environment: lem
-          python-version: "3.12"
-      - name: Install from the main label
+      - name: Install from the main label and check on each version
+        env:
+          PYTHONS: ${{ join(fromJSON(needs.versions.outputs.ends), ' ') }}
         # This workflow starts once PyPI has the release; the conda upload runs
         # alongside PyPI's, so allow it up to 10 minutes to reach the index.
+        # No "exit": in a login shell (bash -l) it runs ~/.bash_logout.
         run: |
-          for attempt in $(seq 1 20); do
-            if conda install -y --override-channels -c lyceanem -c conda-forge \
-                 "lyceanem=$VERSION"; then
-              exit 0
+          failed=""
+          for v in $PYTHONS; do
+            echo "::group::Python $v"
+            env="lem-$v"
+            installed=no
+            for attempt in $(seq 1 20); do
+              if conda create -y -n "$env" --override-channels -c lyceanem -c conda-forge \
+                   "python=$v" "lyceanem=$VERSION"; then
+                installed=yes
+                break
+              fi
+              echo "not in the channel index yet; waiting 30 s"
+              conda clean -y --index-cache
+              sleep 30
+            done
+            if [ "$installed" = yes ] &&
+               conda run -n "$env" python -c "import lyceanem, os, sys; sys.exit(lyceanem.__version__ != os.environ['VERSION'])" &&
+               conda run -n "$env" python -m lyceanem --engine numpy; then
+              echo "| conda | Python $v | passed |" >> "$GITHUB_STEP_SUMMARY"
+            else
+              failed="$failed $v"
+              echo "::error::lyceanem $VERSION from anaconda.org failed on macOS with Python $v"
+              echo "| conda | Python $v | FAILED |" >> "$GITHUB_STEP_SUMMARY"
             fi
-            echo "not in the channel index yet; waiting 30 s"
-            conda clean -y --index-cache
-            sleep 30
+            echo "::endgroup::"
           done
-          echo "::error::lyceanem $VERSION is not on anaconda.org; check the release run's conda upload"
-          exit 1
-      - name: Check
-        run: |
-          python -c "import lyceanem, os, sys; sys.exit(lyceanem.__version__ != os.environ['VERSION'])"
-          python -m lyceanem --engine numpy
+          [ -z "$failed" ]

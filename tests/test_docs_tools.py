@@ -290,8 +290,6 @@ def test_release_tags_look_for_their_own_gallery_first():
 
 def test_docs_extra_pins_are_read_and_checked():
     reqs = prebuild.docs_requirements()
-    if not reqs:
-        pytest.skip("no TOML reader (Python 3.10 without tomli)")
     assert any(r.startswith("pyvista") for r in reqs) and any("trame-pyvista" in r for r in reqs)
     problems = prebuild.version_problems({"pyvista": "0.43.0", "sphinx": "8.0"})
     assert any(p.startswith("pyvista 0.43.0") for p in problems)

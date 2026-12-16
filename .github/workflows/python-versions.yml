@@ -1,0 +1,54 @@
+# The supported Python versions, listed once. tests.yml runs the tests on
+# every one of them; publish.yml and release-macos.yml check the published
+# packages on the oldest and the newest.
+#
+# When a new Python is released (each October), add it to PYTHONS and add its
+# classifier to pyproject.toml. To drop the oldest when it reaches end of
+# life, remove it here and raise requires-python in pyproject.toml and the
+# python pins in conda/meta.yaml.
+name: Python versions
+
+on:
+  workflow_call:
+    outputs:
+      all:
+        description: JSON list of every supported version, oldest first
+        value: ${{ jobs.list.outputs.all }}
+      ends:
+        description: JSON list of the oldest and the newest
+        value: ${{ jobs.list.outputs.ends }}
+      all-lines:
+        description: Every supported version, one per line (for setup-python)
+        value: ${{ jobs.list.outputs.all-lines }}
+      ends-lines:
+        description: The oldest and the newest, one per line (for setup-python)
+        value: ${{ jobs.list.outputs.ends-lines }}
+
+permissions: {}
+
+jobs:
+  list:
+    name: Supported Python versions
+    runs-on: ubuntu-latest
+    outputs:
+      all: ${{ steps.list.outputs.all }}
+      ends: ${{ steps.list.outputs.ends }}
+      all-lines: ${{ steps.list.outputs.all-lines }}
+      ends-lines: ${{ steps.list.outputs.ends-lines }}
+    steps:
+      - id: list
+        env:
+          PYTHONS: "3.11 3.12 3.13 3.14 3.15"   # oldest to newest
+        run: |
+          python3 - >> "$GITHUB_OUTPUT" <<'PY'
+          import json, os
+          v = os.environ["PYTHONS"].split()
+          ends = [v[0], v[-1]]
+          print("all=" + json.dumps(v))
+          print("ends=" + json.dumps(ends))
+          for name, values in (("all-lines", v), ("ends-lines", ends)):
+              print(f"{name}<<END_OF_LIST")
+              print("\n".join(values))
+              print("END_OF_LIST")
+          PY
+          echo "Supported Python: $PYTHONS" >> "$GITHUB_STEP_SUMMARY"

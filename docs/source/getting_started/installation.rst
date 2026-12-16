@@ -29,7 +29,8 @@ Run ``python -m lyceanem`` to check an installation.
 Requirements
 ------------
 
-* Python 3.10 or later
+* Python 3.11 or later; each release is tested on 3.11 to 3.15 on Linux,
+  Windows and macOS
 * NumPy 1.26 or later (NumPy 2 recommended)
 * SciPy, for the examples that use it
 

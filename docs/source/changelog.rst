@@ -130,6 +130,11 @@ Packaging
     (setuptools-scm); every push to ``master`` is released to PyPI and the
     lyceanem conda channel, and development builds of any branch go to
     TestPyPI by hand; ``python -m lyceanem`` checks an installation.
+Python versions
+    Python 3.11 or later, tested on 3.11 to 3.15 on Linux, Windows and
+    macOS. Python 3.10, which reached end of life in October 2026, is no
+    longer supported; pip on 3.10 installs the newest release that still
+    supported it.
 
 0.1.x
 -----

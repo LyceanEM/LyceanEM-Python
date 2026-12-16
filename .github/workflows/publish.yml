@@ -1,7 +1,8 @@
 # Release: every push to master that changes the package publishes the next
 # version (and the Actions tab can start one by hand):
 #
-#   1. ci.yml runs the tests on Linux and Windows (macOS: step 7);
+#   1. ci.yml runs the tests on Linux and Windows, on every supported Python
+#      (python-versions.yml: 3.11 to the newest; macOS: step 7);
 #   2. .github/scripts/next_version.py picks the version: the next patch of
 #      SERIES below, above every tag and every PyPI release of the series
 #      (the first release of a series is X.Y.0), and the commit is tagged
@@ -11,8 +12,8 @@
 #      user LyceanEM, label "main" (secret ANACONDA_TOKEN);
 #   5. a GitHub release with notes generated from the commits since the
 #      previous tag, carrying the wheel and sdist;
-#   6. both are installed on Linux and Windows and checked with
-#      python -m lyceanem;
+#   6. both are installed on Linux and Windows, on the oldest and the newest
+#      supported Python, and checked with python -m lyceanem;
 #   7. once PyPI has the release, release-macos.yml is started as a separate
 #      run: the tests on macOS on the tagged commit, and the PyPI and conda
 #      installs checked on macOS. This workflow does not wait for it, so
@@ -184,14 +185,18 @@ jobs:
           URL="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/workflows/release-macos.yml"
           echo "### macOS checks of $VERSION started separately: $URL" >> "$GITHUB_STEP_SUMMARY"
 
+  versions:
+    uses: ./.github/workflows/python-versions.yml
+
   check-pypi:
-    name: Install from PyPI (${{ matrix.os }})
-    needs: [build, pypi]
+    name: Install from PyPI (${{ matrix.os }}, Python ${{ matrix.python }})
+    needs: [versions, build, pypi]
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]   # macOS: release-macos.yml
+        python: ${{ fromJSON(needs.versions.outputs.ends) }}   # oldest and newest
     defaults:
       run:
         shell: bash
@@ -200,7 +205,7 @@ jobs:
     steps:
       - uses: actions/setup-python@v6
         with:
-          python-version: "3.12"
+          python-version: ${{ matrix.python }}
       - name: Install
         run: |
           for attempt in 1 2 3 4 5 6 7 8 9 10; do
@@ -217,13 +222,14 @@ jobs:
           python -m lyceanem --engine numpy
 
   check-conda:
-    name: Install from anaconda.org (${{ matrix.os }})
-    needs: [build, anaconda]
+    name: Install from anaconda.org (${{ matrix.os }}, Python ${{ matrix.python }})
+    needs: [versions, build, anaconda]
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]   # macOS: release-macos.yml
+        python: ${{ fromJSON(needs.versions.outputs.ends) }}   # oldest and newest
     defaults:
       run:
         shell: bash -el {0}
@@ -235,19 +241,26 @@ jobs:
           miniforge-version: latest
           conda-remove-defaults: "true"
           activate-environment: lem
-          python-version: "3.12"
+          python-version: ${{ matrix.python }}
       - name: Install from the main label
         run: |
+          # No "exit" here: in this login shell (bash -l) exit runs ~/.bash_logout,
+          # whose clear_console fails on Ubuntu runners and turns exit 0 into 1.
+          installed=no
           for attempt in 1 2 3 4 5 6 7 8 9 10; do
             if conda install -y --override-channels -c lyceanem -c conda-forge \
                  "lyceanem=$VERSION"; then
-              exit 0
+              installed=yes
+              break
             fi
             echo "not in the channel index yet; waiting 30 s"
             conda clean -y --index-cache
             sleep 30
           done
-          exit 1
+          if [ "$installed" != yes ]; then
+            echo "::error::lyceanem $VERSION did not appear in the channel"
+            false
+          fi
       - name: Check
         run: |
           python -c "import lyceanem, os, sys; sys.exit(lyceanem.__version__ != os.environ['VERSION'])"

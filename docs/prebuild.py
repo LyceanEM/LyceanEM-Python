@@ -116,13 +116,7 @@ def installed_versions() -> dict:
 
 
 def docs_requirements() -> list[str]:
-    try:
-        import tomllib
-    except ImportError:                              # Python 3.10
-        try:
-            import tomli as tomllib
-        except ImportError:
-            return []
+    import tomllib
     data = tomllib.loads((REPO / "pyproject.toml").read_text())
     return list(data["project"]["optional-dependencies"].get("docs", []))
 

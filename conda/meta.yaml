@@ -29,12 +29,12 @@ build:
 
 requirements:
   host:
-    - python >=3.10
+    - python >=3.11
     - pip
     - setuptools >=77
     - setuptools-scm >=8
   run:
-    - python >=3.10
+    - python >=3.11
     - numpy >=1.26
     - scipy >=1.10
     - pyvista >=0.43

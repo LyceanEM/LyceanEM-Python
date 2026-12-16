@@ -143,16 +143,23 @@ jobs:
           python-version: "3.12"
       - name: Install from the dev label
         run: |
+          # No "exit" here: in this login shell (bash -l) exit runs ~/.bash_logout,
+          # whose clear_console fails on Ubuntu runners and turns exit 0 into 1.
+          installed=no
           for attempt in 1 2 3 4 5 6 7 8 9 10; do
             if conda install -y --override-channels -c lyceanem/label/dev -c conda-forge \
                  "lyceanem=$VERSION"; then
-              exit 0
+              installed=yes
+              break
             fi
             echo "not in the channel index yet; waiting 30 s"
             conda clean -y --index-cache
             sleep 30
           done
-          exit 1
+          if [ "$installed" != yes ]; then
+            echo "::error::lyceanem $VERSION did not appear in the channel"
+            false
+          fi
       - name: Check
         run: |
           python -c "import lyceanem, os, sys; sys.exit(lyceanem.__version__ != os.environ['VERSION'])"
