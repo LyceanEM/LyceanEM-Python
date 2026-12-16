@@ -1,0 +1,58 @@
+# Runs every gallery example and makes every documentation figure, as
+# docs/prebuild.py --full does on the developer's computer, to catch an example
+# that no longer runs. It publishes nothing: the published gallery comes only
+# from docs/prebuild.py --publish. The built HTML and gallery are kept as
+# artifacts for a week, to look at without building locally.
+#
+# About 40 minutes on the NumPy engine (example 03 alone takes about 20).
+name: Documentation gallery
+
+on:
+  push:
+    branches: [DrJit-OverHaul]
+    paths:
+      - "lyceanem/**"
+      - "docs/source/examples/**"
+      - "docs/source/_ext/**"
+      - "docs/source/conf.py"
+      - "docs/make_figures.py"
+      - "docs/prebuild.py"
+      - "docs/check_gallery.py"
+      - "pyproject.toml"
+  workflow_dispatch:
+  schedule:
+    - cron: "37 2 * * 1"          # Mondays 02:37 UTC; schedules run from the default branch only
+
+concurrency:
+  group: docs-gallery-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  gallery:
+    name: Every example, NumPy engine, headless
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0              # setuptools-scm needs the tags
+          persist-credentials: false
+      - uses: pyvista/setup-headless-display-action@v4
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: python -m pip install -e ".[docs,test]"
+      - name: Build every example and figure (published nowhere)
+        run: python docs/prebuild.py --full --engine numpy --summary "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: docs-gallery-html
+          path: |
+            docs/_build/html/
+            docs/_build/warnings.txt
+          retention-days: 7
