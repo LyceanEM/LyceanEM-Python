@@ -21,7 +21,15 @@ MEASUREMENTS = Path("Panel_Array_Measurements.hdf5")
 
 
 def load_measurements(path):
-    """Measured element fields (n_element, n_point, 3), sample positions and areas, frequency."""
+    """Measured element fields (n_element, n_point, 3), sample positions and areas, frequency.
+
+    Each sample gets a third of the area of every triangle of the measurement
+    surface that meets there. A sample on no triangle of non-zero area (a
+    repeated position, such as a pole an azimuth-elevation scan visits at
+    every azimuth, which the triangulation uses once) stands for no part of
+    the surface, so it is left out. LyceanEM 0.1 kept such samples with zero
+    area, where they added nothing to the radiated power either.
+    """
     import h5py
     with h5py.File(path, "r") as f:
         positions = f["Sample Positions"]["Field Positions"][:, :]
@@ -29,11 +37,14 @@ def load_measurements(path):
         n = f["Metadata"]["Element Positions"][:].shape[0]
         fields = np.stack([f["Fields"][f"Element {i}"][:, 2:] for i in range(n)])
         frequency = float(f["Metadata"]["Frequency (Hz)"][()])
-    # each sample gets a third of the area of the triangles that meet there
     surface = lem.TriangleMesh(positions, triangles)
     areas = np.zeros(len(positions))
     np.add.at(areas, surface.triangles.ravel(), np.repeat(surface.areas / 3, 3))
-    return fields, positions, areas, frequency
+    keep = (areas > 0) & np.isfinite(fields).all(axis=(0, 2))
+    if not keep.all():
+        print(f"{np.count_nonzero(~keep)} of {len(keep)} sample positions are on no triangle "
+              "of the measurement surface (or have no finite field) and are left out")
+    return fields[:, keep], positions[keep], areas[keep], frequency
 
 
 # %%
