@@ -15,7 +15,10 @@ against a small array interface. Two implementations exist:
     examples and for small problems, slow for large ones. ``precision="single"``
     emulates the GPU's float32.
 
-``"auto"`` picks Dr.Jit when it imports, otherwise NumPy.
+``"auto"`` picks Dr.Jit when it imports, otherwise NumPy. The environment
+variable ``LYCEANEM_ENGINE`` (``"numpy"`` or ``"drjit"``) overrides that
+choice for every model left on ``"auto"``, without editing scripts; the
+documentation build uses it to run the gallery on a chosen engine.
 
 Every engine follows one occlusion rule: a triangle blocks a ray whichever
 side the ray meets it from ("two-sided").
@@ -23,6 +26,7 @@ side the ray meets it from ("two-sided").
 from __future__ import annotations
 
 import importlib.util
+import os
 from dataclasses import dataclass
 from typing import Any, Literal, Optional
 
@@ -63,6 +67,21 @@ def _drjit_installed() -> bool:
             and importlib.util.find_spec("mitsuba") is not None)
 
 
+def _auto_engine(precision: Optional[str]) -> str:
+    """The engine ``"auto"`` resolves to: ``LYCEANEM_ENGINE`` if set, else Dr.Jit when it imports.
+
+    ``precision="double"`` always resolves to NumPy (Dr.Jit runs single only).
+    """
+    forced = os.environ.get("LYCEANEM_ENGINE", "").strip().lower()
+    if forced not in ("", "auto", "numpy", "drjit"):
+        raise InputError(f"LYCEANEM_ENGINE={forced!r}; expected 'auto', 'drjit' or 'numpy'")
+    if precision == "double" or forced == "numpy":
+        return "numpy"
+    if forced == "drjit":
+        return "drjit"
+    return "drjit" if _drjit_installed() else "numpy"
+
+
 _cache: dict = {}
 
 
@@ -85,7 +104,7 @@ def get_engine(name: EngineName = "auto", precision: Optional[Precision] = None)
     if precision not in (None, "single", "double"):
         raise InputError(f"precision={precision!r}; expected 'single', 'double' or None")
     if name == "auto":
-        name = "drjit" if _drjit_installed() and precision != "double" else "numpy"
+        name = _auto_engine(precision)
     key = (name, precision)
     if key in _cache:
         return _cache[key]

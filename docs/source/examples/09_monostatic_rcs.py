@@ -16,6 +16,8 @@ import numpy as np
 
 import lyceanem as lem
 
+# sphinx_gallery_thumbnail_number = 2
+
 frequency = 10e9
 wavelength = lem.C0 / frequency
 k = 2 * np.pi / wavelength

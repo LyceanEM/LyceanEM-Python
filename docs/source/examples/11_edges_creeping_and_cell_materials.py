@@ -18,6 +18,8 @@ from scipy.special import spherical_jn, spherical_yn
 
 import lyceanem as lem
 
+# sphinx_gallery_thumbnail_number = 4
+
 frequency = 10e9
 wavelength = lem.C0 / frequency
 

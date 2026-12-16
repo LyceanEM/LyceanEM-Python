@@ -120,6 +120,25 @@ def test_subplots(fake, models):
     pl.show()
 
 
+def test_plotters_record_what_they_show(fake, models):
+    """The documentation build reads ``_lyceanem_view`` to decide which figures get a 3D viewer."""
+    m = models
+    assert P.plot_scene(m["ant"])._lyceanem_view == "3d"
+    assert P.plot_pattern_3d(m["pattern"])._lyceanem_view == "3d"
+    assert m["fields"].plot()._lyceanem_view == "3d"
+    assert m["pattern"].plot()._lyceanem_view == "map"
+    assert P.plot_map([0, 1], [0, 1], np.eye(2))._lyceanem_view == "map"
+    pl = P.plot_scene(m["ant"])
+    P.plot_pattern_3d(m["pattern"], plotter=pl)
+    assert pl._lyceanem_view == "3d"                      # a pattern over its antenna
+    P.plot_pattern(m["pattern"], plotter=pl)
+    P.plot_scene(m["ant"], plotter=pl)
+    assert pl._lyceanem_view == "map"                     # a map anywhere keeps it a map
+    assert not hasattr(fake.Plotter(), "_lyceanem_view")  # plotters made elsewhere carry nothing
+    with pytest.raises(AttributeError):                  # PyVista refuses new public attributes
+        fake.Plotter().lyceanem_view = "3d"
+
+
 def test_bad_inputs_are_caught_by_the_stand_in(fake):
     with pytest.raises(ValueError):
         P.line_chart([0, 1, 2], {"a": [1, 2]})

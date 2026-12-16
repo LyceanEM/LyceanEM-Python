@@ -9,14 +9,17 @@ of it ray tests. With Dr.Jit the same scripts run in seconds, so raise the
 resolutions freely.
 
 The first eight are the LyceanEM 0.1 examples rewritten for the new API.
-Examples 9 and 10 are new and cover radar cross section and
-space-to-ground power beaming.
+Examples 9 to 12 are new: radar cross section, space-to-ground power
+beaming, edge and creeping-wave scattering, and surface materials.
 
 Every figure is a PyVista window: scenes, meshes and 3D patterns can be
 turned and zoomed, and line graphs are PyVista charts. Each call returns
 the plotter or chart, so ``.show(screenshot="figure.png")`` saves an
-image instead. Build the documentation with ``LYCEANEM_RUN_EXAMPLES=1``
-to run the scripts and capture their figures in the gallery.
+image instead. On these pages, 3D figures have a **Static Scene** and an
+**Interactive Scene** tab (drag to turn, scroll to zoom); maps and line
+graphs are images.
+
+|gallery_build|
 
 .. list-table::
    :header-rows: 1
@@ -45,6 +48,11 @@ to run the scripts and capture their figures in the gallery.
        geometrical optics
    * - 10
      - Ground footprint of a beam from 3,600 km, broadside and steered
+   * - 11
+     - Edge currents, creeping waves and materials per triangle
+   * - 12
+     - Conductor, impedance, tensor impedance and layer stack on the same
+       plate, and all four on one mesh
 
 Gallery
 -------

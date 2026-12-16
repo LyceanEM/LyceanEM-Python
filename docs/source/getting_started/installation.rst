@@ -70,10 +70,14 @@ without a display, either render off screen and save the image:
    pv.OFF_SCREEN = True
    pattern.plot().show(screenshot="pattern.png")
 
-with ``pip install vtk-osmesa`` (software rendering) or VTK's EGL build
-on GPU nodes, or run under a virtual display with ``xvfb-run python
-script.py``. In Jupyter, ``pip install "pyvista[jupyter]"`` gives
-interactive views in the notebook.
+Since VTK 9.4 the one ``vtk`` wheel falls back by itself, when there is no
+display, to EGL (GPU nodes) and then to OSMesa (software rendering); the
+system needs the matching library, ``libegl1`` or ``libosmesa6`` on Debian
+and Ubuntu, and ``VTK_DEFAULT_OPENGL_WINDOW`` forces a choice. (The separate
+``vtk-osmesa`` and ``vtk-egl`` wheels of older VTK versions no longer
+exist.) Or run under a virtual display with ``xvfb-run python script.py``.
+In Jupyter, ``pip install "pyvista[jupyter]"`` gives interactive views in
+the notebook.
 
 Choosing an engine
 ------------------

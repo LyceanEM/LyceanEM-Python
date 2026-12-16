@@ -20,8 +20,16 @@ existing one, including one subplot of a multi-panel plotter::
 your own plots, filters or files (``.save("scene.vtp")``).
 
 On a machine without a display (a cluster node, CI), set
-``pyvista.OFF_SCREEN = True`` and save screenshots; that needs a VTK build
-with off-screen rendering (EGL or OSMesa) or a virtual display such as Xvfb.
+``pyvista.OFF_SCREEN = True`` and save screenshots. VTK 9.4 and later falls
+back to EGL, then OSMesa, when there is no display; the system needs the
+matching library (``libegl1`` or ``libosmesa6`` on Debian and Ubuntu), or
+run under a virtual display such as Xvfb.
+
+Each plotter these functions draw on records what it shows in the attribute
+``_lyceanem_view``: ``"3d"`` for scenes, 3D patterns and fields at points,
+``"map"`` once any map is drawn on it. The documentation build reads it to
+give 3D figures an interactive viewer and keep maps as images. (The name is
+private because PyVista plotters refuse new public attributes.)
 """
 from __future__ import annotations
 
@@ -38,6 +46,20 @@ def _pv():
     except ImportError as exc:          # pragma: no cover - exercised without pyvista
         raise ImportError("plotting needs PyVista: pip install lyceanem[viz]") from exc
     return pv
+
+
+def _mark(plotter, view: str):
+    """Record on ``plotter`` what it shows: ``"3d"`` or ``"map"``; a map is never overridden.
+
+    PyVista (0.45 and later) lets new attributes onto a plotter only when
+    their names start with ``_``, hence ``_lyceanem_view``.
+    """
+    if view == "map" or getattr(plotter, "_lyceanem_view", None) != "map":
+        try:
+            plotter._lyceanem_view = view
+        except AttributeError:          # a plotter type that takes no new attributes at all
+            pass
+    return plotter
 
 
 # ----------------------------------------------------------------------------
@@ -211,7 +233,7 @@ def plot_scene(*objects, plotter=None, mesh_color: str = "lightgrey", point_colo
         pl.add_axes()
     if title:
         pl.add_title(title, font_size=12)
-    return pl
+    return _mark(pl, "3d")
 
 
 # ----------------------------------------------------------------------------
@@ -250,7 +272,7 @@ def plot_map(x, y, values, *, x_label: str = "x", y_label: str = "y", scalar_lab
     pl.view_xy()
     if title:
         pl.add_title(title, font_size=12)
-    return pl
+    return _mark(pl, "map")
 
 
 def plot_pattern(result, *, component: str = "total", dynamic_range_db: float = 40.0,
@@ -296,7 +318,7 @@ def plot_pattern_3d(result, *, component: str = "total", dynamic_range_db: float
         title = f"Directivity, peak {top:.1f} dBi"
     if title:
         pl.add_title(title, font_size=12)
-    return pl
+    return _mark(pl, "3d")
 
 
 def plot_fields(fields, *, quantity: str = "|E| (dBV/m)", plotter=None, cmap: str = "viridis",
@@ -313,7 +335,7 @@ def plot_fields(fields, *, quantity: str = "|E| (dBV/m)", plotter=None, cmap: st
                 scalar_bar_args={"title": quantity, "vertical": True})
     if title:
         pl.add_title(title, font_size=12)
-    return pl
+    return _mark(pl, "3d")
 
 
 # ----------------------------------------------------------------------------

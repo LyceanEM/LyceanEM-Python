@@ -10,7 +10,7 @@ Setup
    $ cd LyceanEM-Python
    $ pip install -e ".[all,test,docs]"
    $ pytest                       # NumPy engine; Dr.Jit tests run if it is installed
-   $ make -C docs html            # LYCEANEM_RUN_EXAMPLES=1 to execute the gallery
+   $ python docs/prebuild.py      # the documentation, examples run (see below)
 
 Where things live
 -----------------
@@ -28,6 +28,9 @@ Where things live
     checks the public API, superposition and conventions.
 ``docs/source/examples/``
     Gallery scripts; each must run in about a minute on the NumPy engine.
+``docs/prebuild.py``, ``docs/make_figures.py``, ``docs/source/_ext/``
+    The documentation's figures: built on a developer's computer and
+    published for Read the Docs (below).
 
 Rules
 -----
@@ -42,6 +45,46 @@ Rules
   exceptions.
 * Inputs and results are frozen dataclasses with read-only arrays.
 * Pull requests run the tests (``.github/workflows/ci.yml``).
+
+Building the documentation
+--------------------------
+
+The examples run on your own computer, not on Read the Docs: the full
+gallery takes about 40 minutes on the NumPy engine, more than a Read the
+Docs build allows. ``docs/prebuild.py`` runs them, checks the result and,
+with ``--publish``, pushes it to the branch ``docs-gallery``, which Read the
+Docs copies in before every build (``docs/fetch_gallery.py``,
+``.readthedocs.yml``). Sphinx-Gallery reuses an example's output while the
+script is unchanged; an example edited since the last publish shows its
+code without figures until the next one.
+
+.. code-block:: console
+
+   $ pip install -e ".[docs,test]"
+   $ python docs/prebuild.py --examples "0[19]_" --serve   # two examples, then preview
+   $ python docs/prebuild.py --full                       # every example
+   $ python docs/prebuild.py --full --publish             # and publish for Read the Docs
+   $ python docs/prebuild.py --full --publish --tag v0.2.0   # for a release's docs
+
+Commit first: the figures are stamped with the commit they come from, and
+``--publish`` refuses uncommitted changes. Rebuild with ``--full`` after
+changes in ``lyceanem/`` that can move results; the CI ``docs`` job lists
+such changes since the last full build. Preview through a web server
+(``--serve``, or ``python -m http.server -d docs/_build/html``): opened as
+files, the Interactive Scene tabs stay blank.
+
+3D figures made with :mod:`lyceanem.plotting` get an Interactive Scene tab;
+maps, line graphs and multi-panel windows stay images
+(``docs/source/_ext/lyceanem_scraper.py``). To keep one figure static, put
+these lines in its code block::
+
+   # sphinx_gallery_start_ignore
+   PYVISTA_GALLERY_FORCE_STATIC = True
+   # sphinx_gallery_end_ignore
+
+Figures for rst pages are made by ``docs/make_figures.py`` and placed with
+``.. lyceanem-figure:: <name>``; their code repeats the code on the page,
+so change both together.
 
 Releases
 --------

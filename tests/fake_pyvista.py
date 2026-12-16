@@ -215,6 +215,16 @@ class Plotter:
         self.actors, self.charts, self.calls = [], [], []
         self.camera = _Camera()
         self._closed = False
+        self._frozen = True
+
+    def __setattr__(self, key, value):
+        # PyVista 0.45+ (``_NoNewAttrMixin``): after construction a plotter takes new
+        # attributes only when their names start with "_".
+        if (self.__dict__.get("_frozen") and not key.startswith("_")
+                and key not in self.__dict__ and not hasattr(type(self), key)):
+            raise AttributeError(f"Attribute {key!r} does not exist and cannot be added to "
+                                 f"class 'Plotter'")
+        object.__setattr__(self, key, value)
 
     def _log(self, name, **kw):
         if self._closed:

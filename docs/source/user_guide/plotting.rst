@@ -6,6 +6,13 @@ Plotting
 a window you can turn and zoom; maps and line graphs are flat views in
 the same kind of window.
 
+In this documentation, 3D figures (scenes, patterns drawn over the
+antenna, fields at points) have a **Static Scene** tab and an
+**Interactive Scene** tab, as in PyVista's own documentation: drag to turn
+the view, scroll to zoom. Maps and line graphs are shown as images, because
+the browser viewer does not draw PyVista charts, titles or multi-panel
+windows.
+
 Every function returns its :class:`pyvista.Plotter` or
 :class:`pyvista.Chart2D` without showing it, so you can add to it first.
 Call ``show()`` to open the window, or ``show(screenshot="figure.png")``
@@ -38,15 +45,19 @@ to save an image as well.
 Scenes and patterns together
 ----------------------------
 
-Pass ``plotter=`` to draw into an existing window. Here the far field
-sits over the antenna that radiates it:
+Pass ``plotter=`` to draw into an existing window. Here the far field of
+the horn from the :doc:`/getting_started/quickstart` sits over the horn,
+with its aperture normals:
 
 .. code-block:: python
 
-   pl = lem.plotting.plot_scene(antenna, normals=True)
-   lem.plotting.plot_pattern_3d(pattern, dynamic_range_db=30, scale=0.6,
+   pl = lem.plotting.plot_scene(horn, normals=True)
+   lem.plotting.plot_pattern_3d(pattern, dynamic_range_db=30, scale=0.3,
                                 opacity=0.8, plotter=pl)
    pl.show()
+
+.. lyceanem-figure:: plotting_scene_and_pattern
+   :alt: The horn, its aperture normals and its beam as a 3D surface
 
 ``scale`` is the radius of the peak in metres and ``dynamic_range_db`` the
 range from the peak to the origin; ``center`` moves the pattern.
@@ -102,5 +113,19 @@ Without a display
 -----------------
 
 On a cluster node or in a container, set ``pyvista.OFF_SCREEN = True``
-and save screenshots, with ``vtk-osmesa`` or VTK's EGL build installed,
-or run under ``xvfb-run``. See :ref:`installation`.
+and save screenshots. VTK 9.4 and later falls back to EGL, then OSMesa,
+when there is no display, given the system library (``libegl1`` or
+``libosmesa6`` on Debian and Ubuntu); or run under ``xvfb-run``. See
+:ref:`installation`.
+
+Interactive scenes for a web page
+---------------------------------
+
+A shown plotter can be saved as a vtk.js scene that a browser turns and
+zooms, the format these pages use (needs ``pip install trame-pyvista``):
+
+.. code-block:: python
+
+   pl = lem.plotting.plot_scene(horn)
+   pl.show(auto_close=False)
+   pl.trame.export_vtksz("horn.vtksz")      # open with vtk.js's OfflineLocalView viewer

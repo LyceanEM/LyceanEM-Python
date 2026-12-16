@@ -81,6 +81,9 @@ Results carry their own analysis. Patterns are indexed [elevation, azimuth].
    pattern.peak_direction_deg()          # (0.0, 60.0): tilted 30 deg from the zenith
    pattern.plot().show()                 # azimuth-elevation map in a PyVista window
 
+.. lyceanem-figure:: quickstart_pattern_map
+   :alt: Directivity of the tilted horn over azimuth and elevation
+
 Plots are PyVista windows. Each plotting call returns the plotter, so
 several views can share one window, and ``show(screenshot="pattern.png")``
 saves an image. The horn and its beam in 3D:
@@ -90,6 +93,12 @@ saves an image. The horn and its beam in 3D:
    pl = lem.plotting.plot_scene(horn)
    lem.plotting.plot_pattern_3d(pattern, dynamic_range_db=30, scale=0.3, plotter=pl)
    pl.show()
+
+.. lyceanem-figure:: quickstart_horn_pattern
+   :alt: The horn with its beam drawn as a 3D surface
+
+In this documentation, 3D figures have an **Interactive Scene** tab: drag to
+turn the view, scroll to zoom.
 
 Fields at points
 ----------------
@@ -113,6 +122,9 @@ line of observers 1 m away, with a metal plate in the way.
        x, {"Free space": 20 * np.log10(np.linalg.norm(free.e, axis=1)),
            "Plate blocking": 20 * np.log10(np.linalg.norm(fields.e, axis=1) + 1e-12)},
        x_label="x (m) at z = 1 m", y_label="|E| (dBV/m)", y_range=(-10, 45)).show()
+
+.. lyceanem-figure:: quickstart_fields_line
+   :alt: Field strength along the line, in free space and with the plate in the way
 
 Arrays and beams
 ----------------

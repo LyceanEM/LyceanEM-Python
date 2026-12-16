@@ -15,6 +15,7 @@ lyceanem/_version.py
 # Documentation build output
 docs/_build/
 docs/source/auto_examples/
+docs/source/_figures/
 docs/source/sg_execution_times.rst
 docs/source/gen_modules/
 docs/source/api/generated/

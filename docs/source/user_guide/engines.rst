@@ -21,7 +21,9 @@ One set of kernels, written once, runs on two engines:
     and small models; large models want Dr.Jit.
 
 ``engine="auto"`` (the default everywhere) picks Dr.Jit when it imports and
-NumPy otherwise. ``precision="double"`` selects NumPy in float64;
+NumPy otherwise. Setting the environment variable ``LYCEANEM_ENGINE`` to
+``numpy`` or ``drjit`` overrides that choice for every model left on
+``"auto"``, without editing the script. ``precision="double"`` selects NumPy in float64;
 ``engine="numpy", precision="single"`` emulates the GPU's float32 on the CPU,
 useful to check single-precision effects.
 

@@ -15,6 +15,8 @@ import pyvista as pv
 
 import lyceanem as lem
 
+# sphinx_gallery_thumbnail_number = 3
+
 frequency = 10e9
 wavelength = lem.C0 / frequency
 

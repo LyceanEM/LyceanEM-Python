@@ -14,6 +14,8 @@ sum, so no further ray tracing is needed [AT §6.2; Mailloux 2017].
 import numpy as np
 
 import lyceanem as lem
+
+# sphinx_gallery_thumbnail_number = 2
 from lyceanem import beamforming
 
 frequency = 10e9

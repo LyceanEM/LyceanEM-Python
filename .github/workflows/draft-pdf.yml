@@ -3,6 +3,10 @@ name: Paper draft
 
 on:
   push:
+    # Not the documentation gallery (docs/prebuild.py --publish): it holds no paper,
+    # and GitHub does not apply path filters to tag pushes.
+    branches-ignore: [docs-gallery]
+    tags-ignore: ["gallery-*"]
     paths: ["paper/**"]
   workflow_dispatch:
 

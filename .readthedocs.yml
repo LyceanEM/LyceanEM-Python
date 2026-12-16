@@ -1,15 +1,27 @@
 # Read the Docs configuration
 # https://docs.readthedocs.io/en/stable/config-file/v2.html
+#
+# Read the Docs never runs the gallery's examples. Before building, it copies
+# the prebuilt gallery (docs/source/auto_examples and docs/source/_figures)
+# from the branch docs-gallery, or for a release tag vX.Y.Z from the tag
+# gallery-vX.Y.Z, which docs/prebuild.py --publish pushes. Sphinx-Gallery then
+# reuses each example's output while its script is unchanged.
 version: 2
 
 build:
   os: "ubuntu-lts-latest"
   tools:
     python: "3.12"
+  apt_packages:
+    # PyVista imports VTK's rendering modules; nothing is rendered here.
+    - libgl1
+    - libxrender1
   jobs:
     post_checkout:
       # setuptools-scm reads the version from the tags
       - git fetch --unshallow --tags || true
+    pre_build:
+      - python docs/fetch_gallery.py
 
 sphinx:
   configuration: docs/source/conf.py

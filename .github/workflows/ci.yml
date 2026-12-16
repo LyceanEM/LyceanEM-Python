@@ -97,7 +97,7 @@ jobs:
         run: python -m pytest tests/test_engines.py -v -rs
 
   docs:
-    name: Documentation build (examples not run)
+    name: Documentation build (prebuilt gallery, as on Read the Docs)
     runs-on: ubuntu-latest
     continue-on-error: true
     steps:
@@ -110,11 +110,15 @@ jobs:
           python-version: "3.12"
       - name: Install
         run: python -m pip install -e ".[docs]"
+      - name: Prebuilt gallery (branch docs-gallery, made by docs/prebuild.py --publish)
+        run: python docs/fetch_gallery.py
       - name: Build HTML
         run: |
           mkdir -p docs/_build
           python -m sphinx -b html -w docs/_build/warnings.txt docs/source docs/_build/html
           echo "### Sphinx: $(grep -c . docs/_build/warnings.txt || true) warning lines" >> "$GITHUB_STEP_SUMMARY"
+      - name: Gallery check (stale examples, scenes, changes since the figures were made)
+        run: python docs/check_gallery.py --html docs/_build/html --changes --summary "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v5
         if: always()
         with:

@@ -23,6 +23,8 @@ import numpy as np
 
 import lyceanem as lem
 
+# sphinx_gallery_thumbnail_number = 6
+
 frequency = 10e9
 wavelength = lem.C0 / frequency
 eta = 376.730313412                      # impedance of free space, ohms

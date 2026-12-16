@@ -67,6 +67,13 @@ Plotting
     plotter or chart; ``to_pyvista()`` on geometry and results gives the
     PyVista datasets.
 Documentation
+    3D figures in the gallery, quick start and plotting guide have an
+    Interactive Scene tab (vtk.js), as in PyVista's documentation. The
+    gallery is built on a developer's computer (``docs/prebuild.py``) and
+    published to the ``docs-gallery`` branch for Read the Docs.
+    ``LYCEANEM_ENGINE`` (``numpy`` or ``drjit``) overrides the engine that
+    ``engine="auto"`` picks.
+Documentation
     Rewritten user guide and theory with references; the eight examples
     rewritten for the new API; new examples for radar cross section and
     space-to-ground power beaming.
