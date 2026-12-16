@@ -17,8 +17,7 @@ Development builds
 ------------------
 
 Until 0.2 is released, PyPI and the conda channel carry 0.1.131.
-Development builds of 0.2 are published from the ``DrJit-OverHaul``
-branch:
+Development builds of 0.2 are published from the ``master`` branch:
 
 .. code-block:: console
 

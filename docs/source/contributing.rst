@@ -92,7 +92,7 @@ Releases
 Versions come from git tags through setuptools-scm.
 
 Development builds
-    Every push to ``DrJit-OverHaul`` runs ``.github/workflows/dev-release.yml``:
+    Every push to ``master`` runs ``.github/workflows/dev-release.yml``:
     the tests, then a build numbered ``0.2.0.devN`` (N counts commits since
     the last tag), published to TestPyPI and to the ``dev`` label of the
     ``lyceanem`` conda channel, then installed on Linux, Windows and macOS

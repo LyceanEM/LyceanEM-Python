@@ -90,8 +90,8 @@ Deprecated
     wrappers and say so when used.
 Packaging
     Pure-Python wheel and a noarch conda package; versions from git tags
-    (setuptools-scm). Development builds of the ``DrJit-OverHaul`` branch
-    go to TestPyPI and the ``dev`` label of the lyceanem conda channel;
+    (setuptools-scm). Development builds of the ``master`` branch go to
+    TestPyPI and the ``dev`` label of the lyceanem conda channel;
     ``python -m lyceanem`` checks an installation.
 
 0.1.x

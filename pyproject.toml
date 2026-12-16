@@ -50,7 +50,7 @@ include = ["lyceanem*"]
 [tool.setuptools.package-data]
 "lyceanem.data" = ["*.stl"]
 
-# Version from git tags. On DrJit-OverHaul (not a release branch) the
+# Version from git tags. On master (not a release branch) the
 # release-branch-semver scheme bumps the minor version from the last tag
 # (v0.1.131) and counts commits since it: 0.2.0.dev1, 0.2.0.dev2, ...
 # A tagged commit (v0.2.0) builds exactly 0.2.0. Without git metadata

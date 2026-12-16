@@ -46,7 +46,7 @@ engines that start, and compares a small model with theory on each engine.
 ### Development builds of 0.2
 
 Until 0.2 is released, PyPI and the conda channel's main label carry
-0.1.131. Development builds of 0.2 come from the `DrJit-OverHaul` branch:
+0.1.131. Development builds of 0.2 come from the `master` branch:
 
 ```
 # pip: dependencies from PyPI, then LyceanEM alone from TestPyPI

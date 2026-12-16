@@ -225,7 +225,7 @@ def test_release_tags_look_for_their_own_gallery_first():
     assert fetch_gallery.candidate_refs("v0.2.0") == ["refs/tags/gallery-v0.2.0",
                                                       "refs/heads/docs-gallery"]
     assert fetch_gallery.candidate_refs("0.2.1rc1")[0] == "refs/tags/gallery-0.2.1rc1"
-    for branch in ("DrJit-OverHaul", "latest", None, ""):
+    for branch in ("master", "DrJit-OverHaul", "latest", None, ""):
         assert fetch_gallery.candidate_refs(branch) == ["refs/heads/docs-gallery"]
 
 

@@ -1,4 +1,4 @@
-# Development release of the DrJit-OverHaul branch.
+# Development release of the master branch.
 #
 # On every push to the branch (and by hand from the Actions tab):
 #   1. ci.yml runs the tests;
@@ -17,7 +17,7 @@ name: Development release
 
 on:
   push:
-    branches: [DrJit-OverHaul]
+    branches: [master]
     paths-ignore: ["docs/**", "paper/**", "**.md"]
   workflow_dispatch:
 

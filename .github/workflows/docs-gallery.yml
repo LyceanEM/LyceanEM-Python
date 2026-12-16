@@ -9,7 +9,7 @@ name: Documentation gallery
 
 on:
   push:
-    branches: [DrJit-OverHaul]
+    branches: [master]
     paths:
       - "lyceanem/**"
       - "docs/source/examples/**"
