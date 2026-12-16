@@ -89,15 +89,21 @@ so change both together.
 Releases
 --------
 
-Versions come from git tags through setuptools-scm.
+Every push to ``master`` that changes the package is a release
+(``.github/workflows/publish.yml``): the tests, then the next version of
+the series set in that workflow (``SERIES: "0.2"``), one patch above every
+``v0.2.*`` tag and every 0.2 release on PyPI (0.2.0 first), tagged
+``vX.Y.Z`` on the commit, published to PyPI and the ``main`` label of the
+``lyceanem`` conda channel, given a GitHub release with generated notes,
+and installed and checked on Linux, Windows and macOS. Pushes that only
+change ``docs/``, ``paper/`` or Markdown files make no release. To start
+0.3 or 1.0, change ``SERIES``.
 
-Development builds
-    Every push to ``master`` runs ``.github/workflows/dev-release.yml``:
-    the tests, then a build numbered ``0.2.0.devN`` (N counts commits since
-    the last tag), published to TestPyPI and to the ``dev`` label of the
-    ``lyceanem`` conda channel, then installed on Linux, Windows and macOS
-    and checked with ``python -m lyceanem``.
-Releases
-    Publishing a GitHub release tagged ``vX.Y.Z`` runs
-    ``.github/workflows/publish.yml``: the tests, then PyPI and the ``main``
-    label of the conda channel.
+If a release fails after its tag was pushed, re-run the workflow for that
+commit: it finds the tag and publishes the same version. Pushing a new
+commit instead releases the next number, leaving the failed one unused.
+
+``.github/workflows/dev-release.yml``, started by hand from the Actions
+tab, publishes a development build (``X.Y.Z.devN``) of any branch to
+TestPyPI and the ``dev`` label of the conda channel, to try a change
+before it reaches ``master``.

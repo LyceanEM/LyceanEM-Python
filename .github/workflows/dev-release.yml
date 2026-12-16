@@ -1,9 +1,11 @@
-# Development release of the master branch.
+# Development release, by hand from the Actions tab (any branch).
 #
-# On every push to the branch (and by hand from the Actions tab):
+# Releases come from pushes to master (publish.yml). This workflow makes a
+# development build of whichever branch it is started on, for trying a
+# change before it reaches master:
 #   1. ci.yml runs the tests;
-#   2. build.yml builds lyceanem 0.2.0.devN as sdist, wheel and noarch
-#      conda package (N = commits since the last tag);
+#   2. build.yml builds lyceanem X.Y.Z.devN as sdist, wheel and noarch conda
+#      package (the next patch after the last tag, N = commits since it);
 #   3. the wheel and sdist go to TestPyPI (trusted publishing, GitHub
 #      environment "testpypi"); the conda package goes to anaconda.org,
 #      user LyceanEM, label "dev" (secret ANACONDA_TOKEN);
@@ -16,9 +18,6 @@
 name: Development release
 
 on:
-  push:
-    branches: [master]
-    paths-ignore: ["docs/**", "paper/**", "**.md"]
   workflow_dispatch:
 
 concurrency:

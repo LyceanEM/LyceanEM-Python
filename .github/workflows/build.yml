@@ -1,6 +1,7 @@
 # Builds the sdist, the wheel and the noarch conda package, all with the
 # same version, and uploads them as artifacts "python-dist" and
-# "conda-package". Called by dev-release.yml and publish.yml.
+# "conda-package". Called by dev-release.yml and publish.yml; a release
+# build must produce exactly the version of the tag it is given.
 name: Build
 
 on:
@@ -10,6 +11,11 @@ on:
         description: '"dev" (expects a .devN version) or "release" (expects the tag''s version)'
         type: string
         required: true
+      tag:
+        description: 'With kind "release": the tag being released (default: the GitHub release''s tag)'
+        type: string
+        required: false
+        default: ""
     outputs:
       version:
         description: The version that was built
@@ -38,7 +44,7 @@ jobs:
         id: version
         env:
           KIND: ${{ inputs.kind }}
-          TAG: ${{ github.event.release.tag_name }}
+          TAG: ${{ inputs.tag || github.event.release.tag_name }}
         run: |
           VERSION=$(python -m setuptools_scm)
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"

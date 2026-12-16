@@ -1,8 +1,12 @@
 Changelog
 =========
 
-0.2.0 (in development)
-----------------------
+0.2
+---
+
+The 0.2 series, released from ``master``: every push that changes the
+package is published as the next 0.2.x, starting at 0.2.0. It replaces
+0.1; ``pip install "lyceanem<0.2"`` keeps 0.1.131.
 
 New API
     Typed, immutable inputs (:class:`~lyceanem.PointSet`,
@@ -90,9 +94,9 @@ Deprecated
     wrappers and say so when used.
 Packaging
     Pure-Python wheel and a noarch conda package; versions from git tags
-    (setuptools-scm). Development builds of the ``master`` branch go to
-    TestPyPI and the ``dev`` label of the lyceanem conda channel;
-    ``python -m lyceanem`` checks an installation.
+    (setuptools-scm); every push to ``master`` is released to PyPI and the
+    lyceanem conda channel, and development builds of any branch go to
+    TestPyPI by hand; ``python -m lyceanem`` checks an installation.
 
 0.1.x
 -----

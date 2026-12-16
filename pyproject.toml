@@ -50,14 +50,14 @@ include = ["lyceanem*"]
 [tool.setuptools.package-data]
 "lyceanem.data" = ["*.stl"]
 
-# Version from git tags. On master (not a release branch) the
-# release-branch-semver scheme bumps the minor version from the last tag
-# (v0.1.131) and counts commits since it: 0.2.0.dev1, 0.2.0.dev2, ...
-# A tagged commit (v0.2.0) builds exactly 0.2.0. Without git metadata
-# (some sdist builds, Read the Docs) the fallback is used.
+# Version from git tags. Every release from master is tagged vX.Y.Z by
+# .github/workflows/publish.yml, and a tagged commit builds exactly X.Y.Z.
+# Between releases, guess-next-dev numbers builds as the next patch:
+# after v0.2.3, 0.2.4.devN with N commits since the tag. Without git
+# metadata (some sdist builds, Read the Docs) the fallback is used.
 [tool.setuptools_scm]
 version_file = "lyceanem/_version.py"
-version_scheme = "release-branch-semver"
+version_scheme = "guess-next-dev"
 local_scheme = "no-local-version"
 fallback_version = "0.2.0.dev0"
 

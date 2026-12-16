@@ -13,21 +13,18 @@ wheels from PyPI, so nothing needs compiling and no CUDA toolkit is needed.
    $ pip install "lyceanem[viz]"       # adds PyVista and meshio for plots and files
    $ pip install "lyceanem[all]"       # everything, including gmsh
 
-Development builds
-------------------
+Releases
+--------
 
-Until 0.2 is released, PyPI and the conda channel carry 0.1.131.
-Development builds of 0.2 are published from the ``master`` branch:
+Every push to the ``master`` branch that changes the package is released
+as the next 0.2.x on PyPI and on the conda channel, so the commands above
+install the current 0.2. LyceanEM 0.1 stays available:
 
 .. code-block:: console
 
-   $ pip install "numpy>=1.26" "scipy>=1.10" pyvista meshio
-   $ pip install --pre --no-deps -i https://test.pypi.org/simple/ lyceanem
-   $ conda create -n lem-dev -c lyceanem/label/dev -c conda-forge python=3.12 lyceanem
+   $ pip install "lyceanem<0.2"        # the last 0.1 release, 0.1.131
 
-The pip route takes the dependencies from PyPI and only LyceanEM from
-TestPyPI, where anyone can publish a package under any unclaimed name.
-Run ``python -m lyceanem`` to check the installation.
+Run ``python -m lyceanem`` to check an installation.
 
 Requirements
 ------------

@@ -43,21 +43,12 @@ conda install -c lyceanem -c conda-forge lyceanem
 `python -m lyceanem` checks an installation: it prints the version and the
 engines that start, and compares a small model with theory on each engine.
 
-### Development builds of 0.2
+### Releases
 
-Until 0.2 is released, PyPI and the conda channel's main label carry
-0.1.131. Development builds of 0.2 come from the `master` branch:
-
-```
-# pip: dependencies from PyPI, then LyceanEM alone from TestPyPI
-pip install "numpy>=1.26" "scipy>=1.10" pyvista meshio
-pip install --pre --no-deps -i https://test.pypi.org/simple/ lyceanem
-
-# conda: the dev label of the lyceanem channel
-conda create -n lem-dev -c lyceanem/label/dev -c conda-forge python=3.12 lyceanem
-```
-
-Add `pip install drjit mitsuba` for the Dr.Jit engine.
+Every push to `master` that changes the package is released as the next
+0.2.x on PyPI and on the conda channel's main label, so `pip install
+lyceanem` gives the current 0.2. LyceanEM 0.1 stays available:
+`pip install "lyceanem<0.2"` (last release 0.1.131).
 
 ### Scripts written for LyceanEM 0.1
 

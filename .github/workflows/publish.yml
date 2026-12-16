@@ -1,16 +1,38 @@
-# Release: publishing a GitHub release tagged vX.Y.Z (for example v0.2.0)
-# runs the tests, builds X.Y.Z, and publishes it to PyPI (trusted
-# publishing, GitHub environment "pypi") and to anaconda.org, user
-# LyceanEM, label "main" (secret ANACONDA_TOKEN).
+# Release: every push to master that changes the package publishes the next
+# version (and the Actions tab can start one by hand):
 #
-# The file keeps the name publish.yml so the trusted publisher already set
-# up on PyPI for this repository keeps working. build.yml refuses to build
-# if the tag and the version disagree, so a .dev version cannot reach PyPI.
+#   1. ci.yml runs the tests;
+#   2. .github/scripts/next_version.py picks the version: the next patch of
+#      SERIES below, above every tag and every PyPI release of the series
+#      (the first release of a series is X.Y.0), and the commit is tagged
+#      vX.Y.Z. A re-run of a commit that already has its tag re-uses it;
+#   3. build.yml builds X.Y.Z (it refuses any other version);
+#   4. PyPI (trusted publishing, GitHub environment "pypi") and anaconda.org,
+#      user LyceanEM, label "main" (secret ANACONDA_TOKEN);
+#   5. a GitHub release with notes generated from the commits since the
+#      previous tag, carrying the wheel and sdist;
+#   6. both are installed on Linux, Windows and macOS and checked with
+#      python -m lyceanem.
+#
+# Pushes that only change documentation, the paper or Markdown files make no
+# release. To start a new series (0.3, 1.0), change SERIES.
+#
+# The file keeps the name publish.yml so the trusted publisher set up on PyPI
+# for this repository keeps working.
 name: PyPI - Build & Publish
 
 on:
-  release:
-    types: [published]
+  push:
+    branches: [master]
+    paths-ignore: ["docs/**", "paper/**", "**.md"]
+  workflow_dispatch:
+
+env:
+  SERIES: "0.2"
+
+concurrency:
+  group: release                      # one release at a time, so versions never collide
+  cancel-in-progress: false           # never stop a run half way through publishing
 
 permissions:
   contents: read
@@ -19,11 +41,50 @@ jobs:
   tests:
     uses: ./.github/workflows/ci.yml
 
-  build:
+  version:
+    name: Choose and tag the version
     needs: tests
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write                 # push the tag
+    outputs:
+      version: ${{ steps.next.outputs.version }}
+      tag: ${{ steps.next.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0              # every tag
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Releases come from master only
+        run: |
+          if [ "$GITHUB_REF" != "refs/heads/master" ]; then
+            echo "::error::releases come from master; this run is on $GITHUB_REF"
+            exit 1
+          fi
+      - name: Next version
+        id: next
+        run: python .github/scripts/next_version.py --series "$SERIES" >> "$GITHUB_OUTPUT"
+      - name: Tag the commit
+        env:
+          TAG: ${{ steps.next.outputs.tag }}
+          REUSE: ${{ steps.next.outputs.reuse }}
+        run: |
+          if [ "$REUSE" = "true" ]; then
+            echo "$TAG is already on this commit"
+          else
+            git tag "$TAG" "$GITHUB_SHA"
+            git push origin "refs/tags/$TAG"
+          fi
+          echo "### Releasing lyceanem ${TAG#v}" >> "$GITHUB_STEP_SUMMARY"
+
+  build:
+    needs: version
     uses: ./.github/workflows/build.yml
     with:
       kind: release
+      tag: ${{ needs.version.outputs.tag }}
 
   pypi:
     name: Publish to PyPI
@@ -40,6 +101,8 @@ jobs:
           name: python-dist
           path: dist/
       - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          skip-existing: true         # a re-run of the same release is not an error
 
   anaconda:
     name: Upload to anaconda.org (label main)
@@ -70,3 +133,96 @@ jobs:
             exit 1
           fi
           anaconda -t "$TOKEN" upload --user LyceanEM --label main --skip-existing conda-package/lyceanem-*
+
+  github-release:
+    name: GitHub release
+    needs: [version, build, pypi, anaconda]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v6
+        with:
+          name: python-dist
+          path: dist/
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.version.outputs.tag }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "release $TAG exists"
+          else
+            gh release create "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --verify-tag \
+              --title "LyceanEM $VERSION" --generate-notes
+          fi
+
+  check-pypi:
+    name: Install from PyPI (${{ matrix.os }})
+    needs: [build, pypi]
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    defaults:
+      run:
+        shell: bash
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+    steps:
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: |
+          for attempt in 1 2 3 4 5 6 7 8 9 10; do
+            if python -m pip install --no-cache-dir "lyceanem==$VERSION"; then
+              exit 0
+            fi
+            echo "not on the PyPI index yet; waiting 30 s"
+            sleep 30
+          done
+          exit 1
+      - name: Check
+        run: |
+          python -c "import lyceanem, os, sys; sys.exit(lyceanem.__version__ != os.environ['VERSION'])"
+          python -m lyceanem --engine numpy
+
+  check-conda:
+    name: Install from anaconda.org (${{ matrix.os }})
+    needs: [build, anaconda]
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    defaults:
+      run:
+        shell: bash -el {0}
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+    steps:
+      - uses: conda-incubator/setup-miniconda@v3
+        with:
+          miniforge-version: latest
+          conda-remove-defaults: "true"
+          activate-environment: lem
+          python-version: "3.12"
+      - name: Install from the main label
+        run: |
+          for attempt in 1 2 3 4 5 6 7 8 9 10; do
+            if conda install -y --override-channels -c lyceanem -c conda-forge \
+                 "lyceanem=$VERSION"; then
+              exit 0
+            fi
+            echo "not in the channel index yet; waiting 30 s"
+            conda clean -y --index-cache
+            sleep 30
+          done
+          exit 1
+      - name: Check
+        run: |
+          python -c "import lyceanem, os, sys; sys.exit(lyceanem.__version__ != os.environ['VERSION'])"
+          python -m lyceanem --engine numpy
