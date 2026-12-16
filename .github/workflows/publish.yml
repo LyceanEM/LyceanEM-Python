@@ -1,8 +1,7 @@
 # Release: every push to master that changes the package publishes the next
 # version (and the Actions tab can start one by hand):
 #
-#   1. ci.yml runs the tests (Linux and Windows; macOS is checked after
-#      publishing, so a missing macOS runner cannot hold a release back);
+#   1. ci.yml runs the tests on Linux and Windows (macOS: step 7);
 #   2. .github/scripts/next_version.py picks the version: the next patch of
 #      SERIES below, above every tag and every PyPI release of the series
 #      (the first release of a series is X.Y.0), and the commit is tagged
@@ -12,8 +11,13 @@
 #      user LyceanEM, label "main" (secret ANACONDA_TOKEN);
 #   5. a GitHub release with notes generated from the commits since the
 #      previous tag, carrying the wheel and sdist;
-#   6. both are installed on Linux, Windows and macOS and checked with
-#      python -m lyceanem.
+#   6. both are installed on Linux and Windows and checked with
+#      python -m lyceanem;
+#   7. once PyPI has the release, release-macos.yml is started as a separate
+#      run: the tests on macOS on the tagged commit, and the PyPI and conda
+#      installs checked on macOS. This workflow does not wait for it, so
+#      GitHub's macOS runners being slow or unavailable cannot hold back
+#      PyPI, fail the release or delay the next one.
 #
 # Pushes that only change documentation, the paper or Markdown files make no
 # release. To start a new series (0.3, 1.0), change SERIES.
@@ -43,8 +47,7 @@ jobs:
     uses: ./.github/workflows/ci.yml
     with:
       macos: false                    # GitHub's macOS runners can be unavailable for long
-                                      # spells; check-pypi and check-conda below still
-                                      # install and check the release on macOS
+                                      # spells; macOS runs in release-macos.yml instead
 
   version:
     name: Choose and tag the version
@@ -163,6 +166,24 @@ jobs:
               --title "LyceanEM $VERSION" --generate-notes
           fi
 
+  macos:
+    name: Start the macOS checks (separate run)
+    needs: [version, pypi]
+    runs-on: ubuntu-latest
+    continue-on-error: true           # macOS never decides the release's result
+    permissions:
+      actions: write                  # start release-macos.yml
+    steps:
+      - name: Start release-macos.yml without waiting for it
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          gh workflow run release-macos.yml --repo "$GITHUB_REPOSITORY" \
+            --ref "$GITHUB_REF_NAME" -f version="$VERSION"
+          URL="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/workflows/release-macos.yml"
+          echo "### macOS checks of $VERSION started separately: $URL" >> "$GITHUB_STEP_SUMMARY"
+
   check-pypi:
     name: Install from PyPI (${{ matrix.os }})
     needs: [build, pypi]
@@ -170,7 +191,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-latest, windows-latest]   # macOS: release-macos.yml
     defaults:
       run:
         shell: bash
@@ -202,7 +223,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-latest, windows-latest]   # macOS: release-macos.yml
     defaults:
       run:
         shell: bash -el {0}

@@ -1,0 +1,125 @@
+# macOS checks of a release, kept apart from publish.yml so that GitHub's
+# macOS runners, which can be unavailable for hours, never hold a release
+# back. publish.yml starts this workflow once the release is on PyPI and
+# does not wait for it, so a run stuck waiting for a macOS runner cannot
+# delay PyPI or conda, mark the release run as failed, or hold up the next
+# release (publish.yml runs one release at a time).
+#
+# For lyceanem X.Y.Z (tag vX.Y.Z) it, in three independent jobs:
+#   1. runs the tests on macOS on the tagged commit, as ci.yml's "tests" job
+#      does on Linux and Windows before the release;
+#   2. installs X.Y.Z from PyPI and checks it with python -m lyceanem;
+#   3. installs X.Y.Z from anaconda.org (label main) and checks it the same way.
+#
+# A failure here does not undo or block anything: it says the release has a
+# problem on macOS, to be fixed in the next release.
+#
+# To check a release again, or one made before this workflow existed, start
+# it from the Actions tab ("Release - macOS checks" > Run workflow, branch
+# master) with the version, for example 0.2.0.
+name: Release - macOS checks
+run-name: macOS checks of lyceanem ${{ inputs.version }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Released version to check, for example 0.2.0 (tag v0.2.0)
+        type: string
+        required: true
+
+concurrency:
+  group: release-macos-${{ inputs.version }}
+  cancel-in-progress: true            # a newer check of the same version replaces a stuck one
+
+permissions:
+  contents: read
+
+env:
+  VERSION: ${{ inputs.version }}
+
+jobs:
+  # timeout-minutes counts only from when a runner picks a job up; time spent
+  # waiting for a macOS runner is not limited here (GitHub gives up after a day).
+
+  tests:
+    name: Tests (macOS, Python 3.12)
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: refs/tags/v${{ inputs.version }}
+          fetch-depth: 0              # setuptools-scm needs the tags
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: python -m pip install -e ".[test]"
+      - name: Built from the release tag
+        run: python -c "import lyceanem, os, sys; print(lyceanem.__version__); sys.exit(lyceanem.__version__ != os.environ['VERSION'])"
+      - name: Test (NumPy engine)
+        run: python -m pytest -m "not slow" -q -rs
+      - name: Installation check
+        run: python -m lyceanem --engine numpy
+
+  pypi:
+    name: Install from PyPI (macOS)
+    runs-on: macos-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: |
+          for attempt in 1 2 3 4 5 6 7 8 9 10; do
+            if python -m pip install --no-cache-dir "lyceanem==$VERSION"; then
+              exit 0
+            fi
+            echo "not on the PyPI index yet; waiting 30 s"
+            sleep 30
+          done
+          exit 1
+      - name: Check
+        run: |
+          python -c "import lyceanem, os, sys; sys.exit(lyceanem.__version__ != os.environ['VERSION'])"
+          python -m lyceanem --engine numpy
+
+  conda:
+    name: Install from anaconda.org (macOS)
+    runs-on: macos-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash -el {0}
+    steps:
+      - uses: conda-incubator/setup-miniconda@v3
+        with:
+          miniforge-version: latest
+          conda-remove-defaults: "true"
+          activate-environment: lem
+          python-version: "3.12"
+      - name: Install from the main label
+        # This workflow starts once PyPI has the release; the conda upload runs
+        # alongside PyPI's, so allow it up to 10 minutes to reach the index.
+        run: |
+          for attempt in $(seq 1 20); do
+            if conda install -y --override-channels -c lyceanem -c conda-forge \
+                 "lyceanem=$VERSION"; then
+              exit 0
+            fi
+            echo "not in the channel index yet; waiting 30 s"
+            conda clean -y --index-cache
+            sleep 30
+          done
+          echo "::error::lyceanem $VERSION is not on anaconda.org; check the release run's conda upload"
+          exit 1
+      - name: Check
+        run: |
+          python -c "import lyceanem, os, sys; sys.exit(lyceanem.__version__ != os.environ['VERSION'])"
+          python -m lyceanem --engine numpy

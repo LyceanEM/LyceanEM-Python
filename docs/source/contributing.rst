@@ -95,9 +95,19 @@ the series set in that workflow (``SERIES: "0.2"``), one patch above every
 ``v0.2.*`` tag and every 0.2 release on PyPI (0.2.0 first), tagged
 ``vX.Y.Z`` on the commit, published to PyPI and the ``main`` label of the
 ``lyceanem`` conda channel, given a GitHub release with generated notes,
-and installed and checked on Linux, Windows and macOS. Pushes that only
+and installed and checked on Linux and Windows. Pushes that only
 change ``docs/``, ``paper/`` or Markdown files make no release. To start
 0.3 or 1.0, change ``SERIES``.
+
+macOS is checked in a separate run, ``.github/workflows/release-macos.yml``
+("Release - macOS checks"), which the release starts once PyPI has the new
+version and does not wait for: it runs the tests on macOS on the release
+tag and installs and checks the release from PyPI and from conda. GitHub's
+macOS runners are sometimes unavailable for hours, and this way that can
+never hold back PyPI or the next release. A failure there means the release
+has a problem on macOS, to fix in the next release. To check a release
+again, or 0.2.0 (released before this run existed), start "Release - macOS
+checks" from the Actions tab with the version.
 
 If a release fails after its tag was pushed, re-run the workflow for that
 commit: it finds the tag and publishes the same version. Pushing a new

@@ -38,7 +38,8 @@ jobs:
           - {os: windows-latest, python: "3.14"}
           - {os: macos-latest, python: "3.10"}
           - {os: macos-latest, python: "3.14"}
-          # publish.yml passes macos: false. Compared as text: on other events inputs is
+          # publish.yml passes macos: false (its macOS tests run in release-macos.yml,
+          # which it does not wait for). Compared as text: on other events inputs is
           # empty, and an empty value equals false in a plain comparison
           - os: ${{ format('{0}', inputs.macos) == 'false' && 'macos-latest' || 'none' }}
     steps:
