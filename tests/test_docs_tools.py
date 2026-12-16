@@ -113,6 +113,26 @@ def test_scraper_writes_images_and_scenes_per_figure(monkeypatch, tmp_path):
     assert "PYVISTA_GALLERY_FORCE_STATIC" not in globs
 
 
+def test_viewer_paths_are_written_relative_to_the_page(monkeypatch, tmp_path):
+    gallery = tmp_path / "auto_examples"
+    rst = ("\n.. tab-set::\n\n   .. tab-item:: Interactive Scene\n\n"
+           f"       .. offlineviewer:: {gallery}/images/sphx_glr_ex_001.vtksz\n\n")
+    out = S.portable_viewer_paths(rst, gallery)
+    assert "       .. offlineviewer:: images/sphx_glr_ex_001.vtksz\n" in out
+    assert str(tmp_path) not in out
+    # the scraper does it for every figure, using the example's copy beside its page
+    pv, calls = _fake_pyvista(monkeypatch, [_Plotter()])
+    import sys as _sys
+    _sys.modules["pyvista.plotting.utilities.sphinx_gallery"].html_rst = \
+        lambda names, src: "".join(f".. offlineviewer:: {n}\n" for n in names)
+    (gallery / "images").mkdir(parents=True)
+    paths = iter([str(gallery / "images" / "sphx_glr_ex_001.png")])
+    out = S.LyceanEMScraper()(("code", "pl.show()", 1),
+                              {"image_path_iterator": paths, "example_globals": {},
+                               "target_file": str(gallery / "ex.py")}, {"src_dir": str(tmp_path)})
+    assert out == ".. offlineviewer:: images/sphx_glr_ex_001.vtksz\n"
+
+
 def test_scraper_refuses_outside_a_gallery_build(monkeypatch):
     pv, _ = _fake_pyvista(monkeypatch, [])
     pv.BUILDING_GALLERY = False
@@ -151,6 +171,18 @@ def test_figure_dependencies_are_only_files_that_exist(tmp_path):
     assert [p.name for p in lyceanem_figures.figure_files("scene", tmp_path)] == \
         ["scene.png", "scene.vtksz"]
     assert lyceanem_figures.figure_files("none", tmp_path) == []
+
+
+def test_viewer_finds_a_scene_written_with_another_computers_path(tmp_path):
+    (tmp_path / "images").mkdir()
+    (tmp_path / "images" / "sphx_glr_01_a_001.vtksz").write_bytes(b"zip")
+    find = lyceanem_viewer.scene_path
+    assert find("images/sphx_glr_01_a_001.vtksz", tmp_path) == "images/sphx_glr_01_a_001.vtksz"
+    windows = r"C:\Users\lycea\LyceanEM\docs\source\auto_examples\images\sphx_glr_01_a_001.vtksz"
+    assert find(windows, tmp_path) == "images/sphx_glr_01_a_001.vtksz"
+    assert find("/home/someone/auto_examples/images/sphx_glr_01_a_001.vtksz", tmp_path) == \
+        "images/sphx_glr_01_a_001.vtksz"
+    assert find(r"C:\elsewhere\missing.vtksz", tmp_path) == r"C:\elsewhere\missing.vtksz"
 
 
 def test_viewer_iframe_only_in_the_html_builds():
@@ -192,6 +224,8 @@ def _gallery(tmp_path):
 
 def test_examples_status_and_report(tmp_path):
     ex, gal = _gallery(tmp_path)
+    rst = gal / "01_a.rst"
+    rst.write_text(rst.read_text().replace(str(gal) + "/", ""))      # relative, as written now
     rows = {r.name: r for r in check_gallery.examples_status(ex, gal)}
     assert [rows[n].state for n in ("01_a", "02_b", "03_c")] == ["current", "stale", "not built"]
     assert (rows["01_a"].figures, rows["01_a"].interactive, rows["01_a"].seconds) == (2, 1, 62.5)
@@ -206,6 +240,31 @@ def test_examples_status_and_report(tmp_path):
     assert "not a vtk.js archive" in check_gallery.examples_status(ex, gal)[0].problems[0]
     big = check_gallery.examples_status(ex, gal, max_bytes=3)[0].problems
     assert any("over the" in p for p in big)
+
+
+def test_absolute_scene_paths_are_errors(tmp_path):
+    ex, gal = _gallery(tmp_path)       # its 01_a page names its scene by absolute path
+    problems = check_gallery.examples_status(ex, gal)[0].problems
+    assert len(problems) == 1 and "absolute" in problems[0]
+    rst = gal / "01_a.rst"
+    rst.write_text(rst.read_text().replace(str(gal) + "/", ""))
+    assert check_gallery.examples_status(ex, gal)[0].problems == []
+    for ref, absolute in ((r"C:\a\b.vtksz", True), (r"\\server\share\b.vtksz", True),
+                          ("/a/b.vtksz", True), ("images/b.vtksz", False), ("b.vtksz", False)):
+        assert check_gallery.is_absolute(ref) is absolute, ref
+
+
+def test_a_gallery_without_scenes_fails_when_scenes_are_expected(tmp_path):
+    ex, gal = _gallery(tmp_path)
+    rst = gal / "01_a.rst"
+    rst.write_text(rst.read_text().replace(str(gal) + "/", ""))
+    _, errors, _ = check_gallery.report(gallery=gal, examples=ex, figures=tmp_path / "none",
+                                        min_interactive=1)
+    assert errors == []
+    rst.write_text("no viewer here")
+    _, errors, _ = check_gallery.report(gallery=gal, examples=ex, figures=tmp_path / "none",
+                                        min_interactive=1)
+    assert any("nest-asyncio2" in e for e in errors)
 
 
 def test_html_check_finds_missing_viewer_and_scene(tmp_path):

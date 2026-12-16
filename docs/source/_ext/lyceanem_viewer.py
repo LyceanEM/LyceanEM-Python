@@ -17,6 +17,10 @@ This module registers ``offlineviewer`` so that:
   iframe cannot work there: no web server, and for ePub no scripts);
 * a build without PyVista and trame (``pip install -e ".[docs]"`` not run)
   gets a line saying what to install, instead of failing.
+
+A scene path that does not exist (an absolute path written on the computer
+that built the gallery) is looked up by file name in ``images/`` beside the
+page, so galleries published before the scraper wrote relative paths work.
 """
 from __future__ import annotations
 
@@ -25,6 +29,24 @@ OFFLINE_NOTE = ("The interactive 3D view of this figure is in the online documen
                 "the image shows the same scene.")
 MISSING_NOTE = ("The interactive scene is not available in this build: install the docs extra "
                 "(pip install -e \".[docs]\") for PyVista and trame-pyvista.")
+
+
+def scene_path(arg: str, page_dir) -> str:
+    """The scene path to use for an ``offlineviewer`` argument on a page in ``page_dir``.
+
+    The argument as written when it exists. Otherwise (an absolute path from the
+    computer that built the gallery, Windows or not) the file of the same name
+    in ``images/`` beside the page, or beside the page itself, as a relative path.
+    """
+    from pathlib import Path, PureWindowsPath
+    page_dir = Path(page_dir)
+    if not PureWindowsPath(arg).drive and (page_dir / arg).is_file():
+        return arg
+    name = PureWindowsPath(arg).name               # splits on / and on \
+    for rel in (f"images/{name}", name):
+        if (page_dir / rel).is_file():
+            return rel
+    return arg
 
 
 def viewer_mode(builder_name: str, have_viewer: bool) -> str:
@@ -65,6 +87,9 @@ def setup(app):
                 return note(OFFLINE_NOTE)
             if mode == "missing":
                 return note(MISSING_NOTE)
+            from pathlib import Path
+            page_dir = Path(self.state.document.current_source).parent
+            self.arguments[0] = scene_path(self.arguments[0], page_dir)
             try:
                 return super().run()
             except NoUri:                   # a builder without page addresses: no iframe

@@ -32,7 +32,7 @@ import subprocess
 import sys
 import zipfile
 from dataclasses import dataclass, field
-from pathlib import Path
+from pathlib import Path, PurePosixPath, PureWindowsPath
 
 REPO = Path(__file__).resolve().parents[1]
 SOURCE = REPO / "docs" / "source"
@@ -60,6 +60,12 @@ class Example:
     interactive: int = 0
     seconds: float | None = None
     problems: list = field(default_factory=list)
+
+
+def is_absolute(ref: str) -> bool:
+    """An absolute path on any system (``C:\\...``, ``\\\\server\\...`` or ``/...``)."""
+    return PureWindowsPath(ref).is_absolute() or bool(PureWindowsPath(ref).drive) \
+        or PurePosixPath(ref).is_absolute()
 
 
 def _scene_problems(scene: Path, max_bytes: int) -> list:
@@ -106,6 +112,11 @@ def examples_status(examples: Path = EXAMPLES, gallery: Path = GALLERY,
         if rst.is_file():
             for ref in _VIEWER.findall(rst.read_text(encoding="utf-8")):
                 ex.interactive += 1
+                if is_absolute(ref):
+                    ex.problems.append(f"scene path is absolute ({ref}): only the computer that "
+                                       "built the gallery can find it; rebuild with "
+                                       "docs/prebuild.py --full")
+                    continue
                 ex.problems += _scene_problems((rst.parent / ref).resolve(), max_bytes)
         ex.seconds = _run_seconds(Path(gallery), src.stem)
         out.append(ex)
@@ -162,7 +173,7 @@ def changes_since(commit: str, repo: Path = REPO) -> list[str] | None:
 
 def report(*, gallery: Path = GALLERY, examples: Path = EXAMPLES, figures: Path = FIGURES,
            html: Path | None = None, max_bytes: int = 8 * 2**20, require_complete: bool = False,
-           changes: bool = False) -> tuple[str, list, list]:
+           changes: bool = False, min_interactive: int = 0) -> tuple[str, list, list]:
     """``(markdown, errors, warnings)``."""
     errors, warnings = [], []
     rows = examples_status(examples, gallery, max_bytes)
@@ -178,6 +189,10 @@ def report(*, gallery: Path = GALLERY, examples: Path = EXAMPLES, figures: Path 
             (errors if require_complete else warnings).append(msg)
     total = sum(ex.seconds or 0 for ex in rows)
     n_int = sum(ex.interactive for ex in rows)
+    if n_int < min_interactive:
+        errors.append(f"{n_int} interactive scenes, expected at least {min_interactive}: were the "
+                      "scenes exported? (trame-pyvista needs nest-asyncio2: "
+                      "pip install -e \".[docs]\")")
     n_fig = sum(ex.figures for ex in rows)
     head = [f"**Gallery:** {len(rows)} examples, {n_fig} figures, {n_int} interactive, "
             f"{total / 60:.1f} min of run time."]

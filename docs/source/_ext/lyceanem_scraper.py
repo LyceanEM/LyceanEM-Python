@@ -28,6 +28,8 @@ to one minor version, and ``tests/test_docs_tools.py`` checks the logic.
 """
 from __future__ import annotations
 
+import os
+import re
 import shutil
 from pathlib import Path
 
@@ -82,6 +84,25 @@ def decide(plotter, *, block_static: bool, views=DEFAULT_VIEWS,
     if len(scene) > max_bytes:
         return False, f"scene {len(scene) / 2**20:.1f} MB > {max_bytes / 2**20:.1f} MB"
     return True, "interactive"
+
+
+_VIEWER_LINE = re.compile(r"^([ \t]*\.\. offlineviewer:: )(\S[^\n]*?)[ \t]*$", re.MULTILINE)
+
+
+def portable_viewer_paths(rst: str, page_dir) -> str:
+    """Make every ``offlineviewer`` path in ``rst`` relative to the page's folder.
+
+    PyVista writes the absolute path it is given, which only the computer that
+    built the gallery can find; the prebuilt gallery is read on Read the Docs.
+    """
+    def relative(match):
+        path = match.group(2)
+        try:
+            rel = Path(os.path.relpath(path, page_dir)).as_posix()
+        except ValueError:                       # another drive on Windows
+            return match.group(0)
+        return match.group(1) + rel
+    return _VIEWER_LINE.sub(relative, rst)
 
 
 def _process_events(plotter) -> None:
@@ -147,7 +168,11 @@ class LyceanEMScraper:
             else:
                 names.append(base + ".png")
         pv.close_all()
-        return html_rst(names, gallery_conf["src_dir"]) if names else ""
+        if not names:
+            return ""
+        target = block_vars.get("target_file")       # the example's copy, beside its page
+        page_dir = Path(target).parent if target else Path(names[0]).parent.parent
+        return portable_viewer_paths(html_rst(names, gallery_conf["src_dir"]), page_dir)
 
 
 class ResetPyVista:

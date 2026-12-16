@@ -374,8 +374,10 @@ def main(argv=None) -> int:
     write_build_info(record)
 
     # 7. check
+    expect_scenes = 1 if ("trame-vtk" in versions and not args.examples) else 0
     text, errors, warnings = check_gallery.report(
-        html=HTML, max_bytes=int(args.max_mb * 2**20), require_complete=args.publish)
+        html=HTML, max_bytes=int(args.max_mb * 2**20), require_complete=args.publish,
+        min_interactive=expect_scenes)
     print("\n" + text + "\n")
     if args.summary:
         with open(args.summary, "a", encoding="utf-8") as f:

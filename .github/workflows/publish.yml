@@ -1,7 +1,8 @@
 # Release: every push to master that changes the package publishes the next
 # version (and the Actions tab can start one by hand):
 #
-#   1. ci.yml runs the tests;
+#   1. ci.yml runs the tests (Linux and Windows; macOS is checked after
+#      publishing, so a missing macOS runner cannot hold a release back);
 #   2. .github/scripts/next_version.py picks the version: the next patch of
 #      SERIES below, above every tag and every PyPI release of the series
 #      (the first release of a series is X.Y.0), and the commit is tagged
@@ -40,6 +41,10 @@ permissions:
 jobs:
   tests:
     uses: ./.github/workflows/ci.yml
+    with:
+      macos: false                    # GitHub's macOS runners can be unavailable for long
+                                      # spells; check-pypi and check-conda below still
+                                      # install and check the release on macOS
 
   version:
     name: Choose and tag the version
@@ -136,7 +141,7 @@ jobs:
 
   github-release:
     name: GitHub release
-    needs: [version, build, pypi, anaconda]
+    needs: [version, build, pypi]       # not anaconda: a conda problem should not hold it back
     runs-on: ubuntu-latest
     permissions:
       contents: write

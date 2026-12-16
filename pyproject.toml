@@ -41,8 +41,10 @@ test = ["pytest>=7"]
 # Pinned to what docs/source/_ext/lyceanem_scraper.py was written against (it reads
 # PyVista internals), and so the computer that prebuilds the gallery and Read the Docs
 # agree: the vtk.js viewer that Read the Docs serves must read scenes exported locally.
+# trame-pyvista exports scenes through a trame server, which needs nest-asyncio2
+# outside Jupyter; without it PyVista silently exports nothing.
 docs = ["sphinx>=7", "sphinx-rtd-theme>=2", "sphinx-gallery>=0.17,<0.22", "sphinx-design>=0.6,<0.8",
-        "pyvista>=0.49,<0.50", "trame-pyvista>=0.1.7,<0.2", "meshio>=5.3"]
+        "pyvista>=0.49,<0.50", "trame-pyvista>=0.1.7,<0.2", "nest-asyncio2>=1.7", "meshio>=5.3"]
 
 [tool.setuptools.packages.find]
 include = ["lyceanem*"]
