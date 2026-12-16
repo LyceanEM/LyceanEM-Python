@@ -6,9 +6,10 @@ local tangent-plane (physical-optics) approximation [AEE §7.10-7.11; Knott
 et al.]. A material belongs to a whole surface (:class:`PEC`,
 :class:`Impedance`, :class:`TensorImpedance`, :class:`LayerStack`) or is
 given triangle by triangle (:class:`CellImpedance`,
-:class:`CellTensorImpedance`, :class:`CellMaterials`). Transmission through
-slabs and tabulated metasurface cells are planned; see
-:doc:`/theory/surface_operators`.
+:class:`CellTensorImpedance`, :class:`CellMaterials`). Tabulated metasurface
+cells (metatoms) are realised as one equivalent tensor impedance per
+triangle by :mod:`lyceanem.holography`; transmission through slabs is
+planned. See :doc:`/theory/surface_operators`.
 
 :class:`Physics` selects which scattering mechanisms a model adds to
 physical optics. Its defaults keep the fastest path: a mesh with no material

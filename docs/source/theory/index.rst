@@ -13,6 +13,7 @@ formula.
    surface_operators
    edges
    creeping
+   holography
    visibility
    far_field
    numerics

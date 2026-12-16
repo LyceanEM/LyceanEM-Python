@@ -57,6 +57,39 @@ Edge currents, creeping waves, materials per triangle
 New models
     :func:`~lyceanem.coupling`, :func:`~lyceanem.monostatic_rcs`; element
     patterns with beamforming by weights; beam maps from the Gram matrix.
+Holographic beamforming on surfaces
+    :func:`~lyceanem.holographic_beamforming` gives the amplitude and phase
+    weights (and 2 x 2 reflection) a surface needs to turn a plane wave or
+    the field of any :class:`~lyceanem.Antenna` into beams, foci and, by
+    least squares, nulls. :func:`~lyceanem.select_metatoms` then puts the
+    closest atom of a :class:`~lyceanem.MetatomLibrary` on every triangle
+    or unit cell. Libraries hold tabulated, angle-dependent, layer-stack,
+    impedance or ideal phase-state atoms. ``surface()`` realises either
+    result as one equivalent tensor impedance per triangle, exact at the
+    design incidence, for every scattering model. ``scattered_pattern`` gives
+    the equivalent-aperture or physical-optics pattern. Also available as
+    ``lyceanem.beamforming.holographic_beamforming``. User guide
+    :doc:`user_guide/holography`, theory :doc:`theory/holography`, gallery
+    examples 13 to 15.
+    ``profile.operator`` and :func:`~lyceanem.holography.scattering_operator`
+    give a :class:`~lyceanem.holography.ScatteringOperator`: the field as
+    F_0 + sum G x, computed once by the engine (exact against the scattering
+    models to machine precision) and evaluated without loops. Dr.Jit can then
+    differentiate it in forward and reverse mode with respect to phases,
+    reflections, impedances, continuous atom parameters or a softmax choice
+    of atoms, for gradient-based optimisation.
+    :func:`~lyceanem.optimise_quantised_weights` optimises the selection of
+    quantised weights against the pattern itself, where
+    :func:`~lyceanem.select_metatoms` rounds cell by cell. The allowed
+    weights are a library (or an array of complex weights), or a phase
+    range, an amplitude range and a quantisation level
+    (:meth:`MetatomLibrary.quantised <lyceanem.MetatomLibrary.quantised>`).
+    The pattern asked for is a list of target peaks, a list of target nulls
+    (each with its position and an importance weight), a full target map of
+    the far field (dB on a grid, or a pattern, with an optional weight map),
+    the profile's own targets, or any function of an operator's fields. The
+    search is exact coordinate descent on the scattering operator, never
+    worse than rounding. Gallery example 15.
 Memory
     Every model is chunked over outputs, scatter samples and batches to fit
     a memory budget (``memory_limit=``, :func:`~lyceanem.set_memory_limit`,

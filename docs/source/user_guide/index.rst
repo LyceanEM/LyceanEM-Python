@@ -15,5 +15,6 @@ object; :doc:`concepts` sets out the conventions every page relies on.
    results
    plotting
    beamforming
+   holography
    engines
    long_paths

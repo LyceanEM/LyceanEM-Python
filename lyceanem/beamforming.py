@@ -4,6 +4,10 @@ Beamforming: weights for element patterns, and beam maps over a grid.
 All functions work on :class:`~lyceanem.ElementPatterns`, so one model run
 (:func:`lyceanem.element_farfields`) serves any number of beams [AT §6.2;
 Mailloux 2017].
+
+Holographic beamforming of passive surfaces (reflectarrays, metasurfaces)
+is :func:`holographic_beamforming`, :func:`select_metatoms` and
+:func:`optimise_quantised_weights`, from :mod:`lyceanem.holography`.
 """
 from __future__ import annotations
 
@@ -13,6 +17,7 @@ import numpy as np
 
 from .errors import InputError
 from .excitation import direction_vector
+from .holography import holographic_beamforming, optimise_quantised_weights, select_metatoms
 from .results import DirectivityMap, ElementPatterns
 
 _METHODS = ("wavefront", "egc_theta", "egc_phi")
@@ -105,4 +110,5 @@ def maximum_directivity_map(elements: ElementPatterns, *,
                           best["total"].reshape(shape))
 
 
-__all__ = ["wavefront_weights", "egc_weights", "maximum_directivity_map"]
+__all__ = ["wavefront_weights", "egc_weights", "maximum_directivity_map", "holographic_beamforming",
+           "select_metatoms", "optimise_quantised_weights"]

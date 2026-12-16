@@ -144,6 +144,44 @@ Beamforming
 .. automodule:: lyceanem.beamforming
    :members: wavefront_weights, egc_weights, maximum_directivity_map
 
+Holographic beamforming
+-----------------------
+
+.. autofunction:: lyceanem.holographic_beamforming
+
+.. autofunction:: lyceanem.select_metatoms
+
+.. autofunction:: lyceanem.optimise_quantised_weights
+
+.. autoclass:: lyceanem.PlaneWave
+   :members:
+
+.. autoclass:: lyceanem.holography.Beam
+
+.. autoclass:: lyceanem.holography.Focus
+
+.. autoclass:: lyceanem.holography.Null
+
+.. autoclass:: lyceanem.MetatomLibrary
+   :members: phase_states, quantised, from_impedance, from_te_tm, from_layer_stacks, rotated, subset, at,
+             angle_dependent
+
+.. autoclass:: lyceanem.HolographicProfile
+   :members:
+
+.. autoclass:: lyceanem.MetatomLayout
+   :members:
+
+.. autofunction:: lyceanem.holography.unit_cells
+
+.. autofunction:: lyceanem.holography.equivalent_impedance
+
+.. autofunction:: lyceanem.holography.scattering_operator
+
+.. autoclass:: lyceanem.holography.ScatteringOperator
+   :members: field, from_reflection, from_phase, from_impedance, from_parameter, from_library,
+             probabilities, power, intensity, rcs, initial_weights, to_layout
+
 Plotting
 --------
 

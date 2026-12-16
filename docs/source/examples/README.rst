@@ -9,8 +9,10 @@ of it ray tests. With Dr.Jit the same scripts run in seconds, so raise the
 resolutions freely.
 
 The first eight are the LyceanEM 0.1 examples rewritten for the new API.
-Examples 9 to 12 are new: radar cross section, space-to-ground power
-beaming, edge and creeping-wave scattering, and surface materials.
+Examples 9 to 15 are new: radar cross section, space-to-ground power
+beaming, edge and creeping-wave scattering, surface materials, and
+holographic metasurfaces with gradient-based optimisation and quantised
+weights. Example 14 needs Dr.Jit.
 
 Every figure is a PyVista window: scenes, meshes and 3D patterns can be
 turned and zoomed, and line graphs are PyVista charts. Each call returns
@@ -53,6 +55,18 @@ graphs are images.
    * - 12
      - Conductor, impedance, tensor impedance and layer stack on the same
        plate, and all four on one mesh
+   * - 13
+     - Holographic beamforming: a metasurface that sends a plate's specular
+       return elsewhere, with 1-, 2- and 3-bit metatoms, and an offset-fed
+       reflectarray
+   * - 14
+     - Optimising a metasurface with Dr.Jit's automatic differentiation:
+       low monostatic RCS over 0-30 degrees of radar looks
+   * - 15
+     - Quantised weights, rounded and optimised: 1 to 3 bits, a restricted
+       phase range with amplitude levels and a library of measured states,
+       for target peaks and nulls with importance weights and for a full
+       target map
 
 Gallery
 -------

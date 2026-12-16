@@ -103,6 +103,21 @@ two-sided impedance strip to 0.3 dB over the main lobe and 1.3 dB on the
 first sidelobe. Beyond that the edges of the plate matter, and coated edges
 have no edge term (:doc:`edges`).
 
+Metatoms as equivalent impedances
+---------------------------------
+
+A unit cell characterised by its reflection of tangential E, R (2 x 2),
+is realised with the tensor operator above by inverting
+:math:`R = (\mathbf{Z}-\mathbf{Z}_w)(\mathbf{Z}+\mathbf{Z}_w)^{-1}` at the
+cell's design angle and plane of incidence, in power-normalised (Cayley)
+form: :math:`S = \mathbf{Z}_w^{-1/2}R\,\mathbf{Z}_w^{1/2}`,
+:math:`\mathbf{z} = (I-S)^{-1}(I+S)`,
+:math:`\mathbf{Z} = \mathbf{Z}_w^{1/2}\mathbf{z}\,\mathbf{Z}_w^{1/2}`.
+The cell then reflects exactly R under its design illumination, and its
+impedance is passive exactly when :math:`\|S\| \le 1`
+(:func:`lyceanem.holography.equivalent_impedance`; see
+:doc:`/user_guide/holography`).
+
 Iterative physical optics
 -------------------------
 
