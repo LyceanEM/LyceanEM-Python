@@ -24,6 +24,7 @@ import check_gallery  # noqa: E402
 import fetch_gallery  # noqa: E402
 import lyceanem_figures  # noqa: E402
 import lyceanem_scraper as S  # noqa: E402
+import lyceanem_viewer  # noqa: E402
 import prebuild  # noqa: E402
 
 HAVE_GIT = shutil.which("git") is not None
@@ -138,6 +139,26 @@ def test_figure_rst_for_each_case(tmp_path):
     assert ".. tab-set::" in rst and "   .. tab-item:: Static Scene" in rst
     assert "      .. image:: ../_figures/a.png\n         :alt: Alt\n" in rst
     assert "      .. offlineviewer:: ../_figures/a.vtksz" in rst
+
+
+def test_figure_dependencies_are_only_files_that_exist(tmp_path):
+    """A missing dependency makes Sphinx re-read the page in every build (and, in a PDF
+    build after the HTML one, run the viewer where it cannot work)."""
+    (tmp_path / "map.png").write_bytes(b"png")
+    (tmp_path / "scene.png").write_bytes(b"png")
+    (tmp_path / "scene.vtksz").write_bytes(b"zip")
+    assert [p.name for p in lyceanem_figures.figure_files("map", tmp_path)] == ["map.png"]
+    assert [p.name for p in lyceanem_figures.figure_files("scene", tmp_path)] == \
+        ["scene.png", "scene.vtksz"]
+    assert lyceanem_figures.figure_files("none", tmp_path) == []
+
+
+def test_viewer_iframe_only_in_the_html_builds():
+    assert lyceanem_viewer.viewer_mode("html", True) == "iframe"
+    assert lyceanem_viewer.viewer_mode("dirhtml", True) == "iframe"
+    assert lyceanem_viewer.viewer_mode("html", False) == "missing"
+    for builder in ("latex", "epub", "singlehtml", "texinfo", "text", "man"):
+        assert lyceanem_viewer.viewer_mode(builder, True) == "offline"
 
 
 # ---------------------------------------------------------------- gallery check

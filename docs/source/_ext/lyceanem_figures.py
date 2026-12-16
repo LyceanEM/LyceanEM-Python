@@ -12,8 +12,7 @@ for 3D views, ``<name>.vtksz``. In an rst page::
 gives the same "Static Scene" / "Interactive Scene" tabs as the gallery when
 both files exist, the image alone when only the PNG exists, and a one-line
 note when neither does (a build without prebuilt figures). The tabs need
-``sphinx_design`` and ``pyvista.ext.viewer_directive`` (or the stub in
-``lyceanem_viewer_stub``).
+``sphinx_design`` and the ``offlineviewer`` directive of ``lyceanem_viewer``.
 """
 from __future__ import annotations
 
@@ -23,6 +22,12 @@ from pathlib import Path
 FIGURES_DIR = "_figures"
 MISSING = ("(Figure not built in this copy of the documentation: "
            "run ``python docs/prebuild.py``.)")
+
+
+def figure_files(name: str, figures_dir: Path) -> list[Path]:
+    """The files of figure ``name`` that exist: its PNG and, for a 3D view, its scene."""
+    return [p for p in (Path(figures_dir) / f"{name}.png", Path(figures_dir) / f"{name}.vtksz")
+            if p.is_file()]
 
 
 def figure_rst(name: str, figures_dir: Path, doc_dir: Path, alt: str = "") -> str:
@@ -60,8 +65,10 @@ def setup(app):
             name = self.arguments[0].strip()
             figures_dir = Path(self.env.srcdir) / FIGURES_DIR
             doc_dir = Path(self.env.doc2path(self.env.docname)).parent
-            for suffix in (".png", ".vtksz"):
-                self.env.note_dependency(str(figures_dir / f"{name}{suffix}"))
+            # Only files that exist: Sphinx re-reads a page whose dependency is missing in
+            # every build, so a static figure (no .vtksz) would make its page always outdated.
+            for path in figure_files(name, figures_dir):
+                self.env.note_dependency(str(path))
             rst = figure_rst(name, figures_dir, doc_dir, self.options.get("alt", ""))
             if not rst:
                 return []

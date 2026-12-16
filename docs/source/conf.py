@@ -83,8 +83,9 @@ HAVE_DESIGN = importlib.util.find_spec("sphinx_design") is not None
 extensions.append("lyceanem_figures")
 if HAVE_DESIGN:
     extensions.append("sphinx_design")
-extensions.append("pyvista.ext.viewer_directive" if pyvista is not None and HAVE_VIEWER
-                  else "lyceanem_viewer_stub")
+# PyVista's offlineviewer, made safe for every builder: the PDF, ePub and single-page builds
+# get a note in place of the 3D viewer, and a build without trame gets an install hint
+extensions.append("lyceanem_viewer")
 
 from lyceanem_scraper import LyceanEMScraper, ResetPyVista  # noqa: E402
 
