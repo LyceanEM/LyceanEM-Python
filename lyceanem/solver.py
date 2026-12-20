@@ -1215,8 +1215,9 @@ class Solver:
         n_look = len(r)
         n_t = sum(len(s.mesh) for s in surfaces)
         step = self._batch_step(plan, 2 * n_look, n_t, n_t) // 2 or 1
+        # edge and creeping-wave terms are added by monostatic_rcs itself: build neither here
         ctx = _Context(self, plan, scene, surfaces, f, repeats=-(-n_look // max(1, step)),
-                       physics=replace(physics, edges=False))
+                       physics=replace(physics, edges=False, creeping=False))
         tgt = ctx.scat_src
 
         def run(lo, hi):

@@ -360,3 +360,17 @@ def test_coated_edges_warn_and_stay_po():
     with pytest.warns(lem.errors.PhysicsWarning, match="impedance wedges are not modelled"):
         e = lem.monostatic_rcs(s, physics=lem.Physics(edges=True), **kw).s
     assert np.array_equal(e, lem.monostatic_rcs(s, **kw).s)
+
+
+def test_multibounce_rcs_builds_no_creeping_context(monkeypatch):
+    """Creeping waves are added once by monostatic_rcs; the bounce orders need no creeping set."""
+    import lyceanem.solver as S
+    built = []
+    real = S._CreepSet
+    monkeypatch.setattr(S, "_CreepSet", lambda *a, **k: built.append(1) or real(*a, **k))
+    ball = lem.mesh.sphere(1.0 * LAM, spacing=LAM / 6)
+    kw = dict(az_deg=[0.0, 40.0], el_deg=[0.0, 0.0], frequency=F, scattering=2, engine="numpy")
+    po = lem.monostatic_rcs(ball, **kw).s
+    cr = lem.monostatic_rcs(ball, physics=lem.Physics(creeping=True), **kw).s
+    assert not built
+    assert np.all(np.isfinite(cr)) and np.abs(cr - po).max() > 1e-3 * np.abs(po).max()
