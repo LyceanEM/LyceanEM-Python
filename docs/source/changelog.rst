@@ -135,6 +135,16 @@ Python versions
     macOS. Python 3.10, which reached end of life in October 2026, is no
     longer supported; pip on 3.10 installs the newest release that still
     supported it.
+Fixed
+    :class:`~lyceanem.LayerStack` in a lossy background medium, with a
+    half-space backing that is less lossy (for example looking up from wet
+    ground into air): the wave in the backing was taken on the root that
+    decays with depth, which below the critical angle is the wave travelling
+    back towards the interface, so the reflection coefficient could exceed 1
+    in magnitude (3.0 in place of 0.33 for a soil of relative permittivity
+    4 - 0.2j at normal incidence). The root is now the one the decaying
+    wave turns into as the background's loss is switched on [Chew ch. 2].
+    Results in a lossless background are unchanged, bit for bit.
 
 0.1.x
 -----

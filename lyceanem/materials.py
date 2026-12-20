@@ -194,6 +194,47 @@ def _check_tensor(z: np.ndarray, what: str) -> np.ndarray:
     return z
 
 
+def _normal_wavenumber(n2, nb2, s2):
+    """kz / k_b in a medium of n2 = eps_r mu_r, for a wave that arrives at sin^2(theta) = s2.
+
+    The wave is incident from a background of nb2 = eps_b mu_b (k_b its
+    wavenumber) at the real angle theta, so its tangential wavenumber is
+    k_t = k_b sin(theta) and kz^2 = k0^2 (n2 - nb2 s2). Which square root
+    is the wave that leaves the interface [Chew ch. 2]:
+
+    * Lossless background: k_t is real, and the wave must decay away from
+      the interface, Im(kz) <= 0 (an evanescent wave, or absorption in the
+      medium). For a passive medium that root also carries power away.
+    * Lossy background: k_t is complex, so the wave decays along the
+      interface and need not decay away from it. The root is the one the
+      Im(kz) <= 0 root turns into as the background's loss is switched on
+      from zero, kz^2(tau) = k0^2 (n2 - (n' - j tau n'')^2 s2), tau from 0
+      to 1. It leaves the Im(kz) <= 0 sheet where kz^2 crosses the positive
+      real axis, which happens for a medium less lossy than the background
+      below its critical angle. There the transmitted wave propagates away
+      from the interface, Re(kz) > 0, and grows with depth, Im(kz) > 0: its
+      planes of constant amplitude are those of the decaying incident wave.
+      Beyond the critical angle the wave is evanescent and decays.
+
+    Taking Im(kz) <= 0 always (as every release up to 0.2.2 did) returns,
+    for that case, the wave that travels towards the interface, and a
+    reflection coefficient above 1 in magnitude. The two roots differ only
+    for a semi-infinite medium: a layer's response is even in kz.
+    """
+    q = np.sqrt(n2 / nb2 - s2 + 0j)
+    n_b = np.sqrt(nb2 + 0j)                                      # principal root: Re >= 0
+    im = q.imag * n_b.real + q.real * n_b.imag                   # Im(kz) / k0
+    re = q.real * n_b.real - q.imag * n_b.imag                   # Re(kz) / k0
+    decaying = np.where((im > 0) | ((im == 0) & (re < 0)), -q, q)
+    if not (n_b.imag != 0 and np.imag(nb2) < 0):
+        return decaying                                          # lossless background: k_t is real
+    im2 = np.imag(n2) - np.imag(nb2) * s2                        # Im(kz^2) / k0^2 at the full loss
+    up = im2 >= 0                                                # kz^2 reached or crossed the real axis
+    tau = np.divide(np.imag(n2), np.imag(nb2) * s2, out=np.zeros_like(s2), where=up & (s2 > 0))
+    forward = up & (np.real(n2) - s2 * (n_b.real ** 2 - (tau * n_b.imag) ** 2) > 0)   # on its positive half
+    return np.where(forward, np.where(re < 0, -q, q), decaying)
+
+
 @dataclass(frozen=True, eq=False)
 class TensorImpedance:
     """Anisotropic surface impedance, ohms: E_tan = Z J with J = n x H the surface current.
@@ -330,7 +371,7 @@ class LayerStack:
 
         With impedances relative to the background's and s^2 = sin^2(theta):
 
-            kz_i / k = sqrt(n_i^2 - s^2),  n_i^2 = eps_i mu_i / (eps_b mu_b),  Re >= 0, Im <= 0
+            kz_i / k = sqrt(n_i^2 - s^2),  n_i^2 = eps_i mu_i / (eps_b mu_b),  the outgoing root
             z_TE,i = (mu_i / mu_b) / (kz_i / k),     z_TM,i = (kz_i / k) / (eps_i / eps_b)
             z_TE,b = 1 / cos(theta),                 z_TM,b = cos(theta)
 
@@ -344,6 +385,12 @@ class LayerStack:
         [Chew ch. 2; Orfanidis ch. 6-7]. Carrying Gamma rather than an input
         impedance never divides by 1 - Gamma, so an open circuit (a
         quarter-wave spacer on a conductor) is harmless.
+
+        The outgoing root of kz is the one that decays away from the face,
+        Im(kz) <= 0, in a lossless background. In a lossy background the
+        wave's tangential wavenumber is complex and a wave leaving for a
+        less lossy half-space grows with depth below the critical angle,
+        while decaying along the face: see ``_normal_wavenumber``.
         """
         c = np.clip(np.atleast_1d(np.asarray(cos_theta, float)), 1e-6, 1.0)
         s2 = 1.0 - c * c
@@ -351,9 +398,7 @@ class LayerStack:
         eta_b = 376.730313412 * np.sqrt(complex(mu_b) / complex(eps_b))
 
         def line(eps, mu):
-            q = np.sqrt(eps * mu / (eps_b * mu_b) - s2 + 0j)
-            q = np.where(q.imag > 0, -q, q)                        # decays into a lossy layer
-            q = np.where((q.imag == 0) & (q.real < 0), -q, q)
+            q = _normal_wavenumber(eps * mu, eps_b * mu_b, s2)
             return q, (mu / mu_b) / q, q / (eps / eps_b)           # kz/k, z_TE, z_TM
 
         z_out = (1.0 / c, c + 0j)                                   # background: TE, TM
