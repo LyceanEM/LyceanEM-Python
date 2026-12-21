@@ -59,6 +59,14 @@ Materials
     reflection at every angle and frequency contains all internal
     reflections [Chew ch. 2; Orfanidis ch. 6-7], which one impedance cannot
     give for low-index layers.
+:class:`~lyceanem.TabulatedStack`
+    A surface known by its complex reflection coefficient against
+    frequency, in place of a layer stack: measured at normal incidence, or
+    simulated per angle and polarisation for a metamaterial cell. Between
+    the data it interpolates; beyond them (other angles for
+    normal-incidence data, towards grazing) it keeps the equivalent
+    impedance of the nearest data. Optional transmission coefficients
+    describe a sheet.
 :class:`~lyceanem.CellMaterials`
     Any of the above per triangle, from an id per triangle and a table.
 
@@ -84,6 +92,12 @@ the coated edges that were left as physical optics. ::
     ram = lem.LayerStack([lem.Layer(2e-3, relative_permittivity=7 - 0.6j, relative_permeability=1.6 - 1.4j)])
     grid = lem.TensorImpedance([[5.0, 0.0], [0.0, 900.0]], axis=(1, 0, 0))   # conducts along x
     target = lem.Surface(skin, lem.CellMaterials(part_ids, {1: lem.PEC(), 2: ram, 3: grid}))
+
+    # a metamaterial known by its reflection coefficient: measured at normal incidence over a band,
+    # or simulated per angle and polarisation (unit-cell S11 for TE and TM)
+    absorber = lem.TabulatedStack(frequencies, measured_gamma)
+    cell = lem.TabulatedStack(frequencies, s11_te, s11_tm, angles_deg=[0, 15, 30, 45, 60])
+    target = lem.Surface(skin, lem.CellMaterials(part_ids, {1: lem.PEC(), 2: absorber}))
 
 Scattering mechanisms
 ---------------------
@@ -142,7 +156,17 @@ Background medium
 
    lem.FREE_SPACE                                   # default
    lem.Medium(relative_permittivity=2.1)            # PTFE-filled
-   lem.Medium(relative_permittivity=80, conductivity=4.0)   # seawater
+   lem.Medium(relative_permittivity=80, conductivity=4.0)   # seawater, roughly
+
+Media whose permittivity depends on frequency, defined from ITU-R
+Recommendations (the atmosphere, fog, rain, fresh and sea water, ice,
+building materials), are in :mod:`lyceanem.media` and work in every model
+too: see :doc:`media`.
+
+.. code-block:: python
+
+   lem.media.Atmosphere()                           # clear air, ITU-R P.676 and P.453
+   lem.media.SeaWater(temperature=288.15)           # ITU-R P.527
 
 From frequency and the material follow the propagation constant
 :math:`\gamma = \alpha + j\beta = j\omega\sqrt{\mu\varepsilon}` and the wave

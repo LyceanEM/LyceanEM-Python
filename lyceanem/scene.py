@@ -12,7 +12,7 @@ import numpy as np
 from . import _validate as V
 from .errors import InputError
 from .materials import (PEC, CellImpedance, CellMaterials, CellTensorImpedance, Impedance, LayerStack,
-                        Material, TensorImpedance, _as_impedance)
+                        Material, TabulatedStack, TensorImpedance, _as_impedance)
 from .primitives import PointSet, Pose, TriangleMesh
 
 EPS0 = 8.8541878188e-12      # F/m, CODATA 2018
@@ -36,10 +36,17 @@ class Medium:
     conductivity : float, S/m
         Added as eps_r - j sigma / (w eps0).
 
+    Notes
+    -----
     The propagation constant is gamma = alpha + j beta = j w sqrt(mu eps) with
     Re(gamma) >= 0, and the wave impedance is eta = sqrt(mu / eps) [AEE §4.3].
     This replaces the separate ``alpha`` and ``beta`` arguments of LyceanEM
     0.1: both now follow from frequency and the material.
+
+    A Medium is the same at every frequency. Media whose permittivity
+    depends on frequency (the atmosphere, fog, rain, water, building
+    materials, from ITU-R Recommendations) are in :mod:`lyceanem.media`;
+    every model accepts either.
     """
 
     relative_permittivity: complex = 1.0
@@ -50,6 +57,10 @@ class Medium:
         """Complex relative permittivity at a frequency, conductivity included."""
         return complex(self.relative_permittivity) - 1j * self.conductivity / (
             2 * math.pi * frequency * EPS0)
+
+    def mu_r(self, frequency: float) -> complex:
+        """Complex relative permeability (frequency independent here)."""
+        return complex(self.relative_permeability)
 
     def propagation_constant(self, frequency: float) -> complex:
         """gamma = alpha + j beta (1/m)."""
@@ -70,11 +81,23 @@ class Medium:
         return complex(np.sqrt(MU0 * complex(self.relative_permeability)
                                / (EPS0 * self.eps_r(frequency)) + 0j))
 
+    def specific_attenuation(self, frequency: float) -> float:
+        """Attenuation in dB/km: 1000 * 20 log10(e) * alpha."""
+        return 1e3 * 20.0 / math.log(10.0) * self.attenuation_constant(frequency)
+
     @property
     def phase_velocity(self) -> float:
         """c / sqrt(Re(eps_r mu_r)): converts between frequency and wavelength (m/s)."""
         return C0 / math.sqrt((complex(self.relative_permittivity)
                                * complex(self.relative_permeability)).real)
+
+    def wavelength(self, frequency: float) -> float:
+        """Wavelength in the medium at a frequency: ``phase_velocity / frequency`` (m)."""
+        return self.phase_velocity / frequency
+
+    def frequency_for_wavelength(self, wavelength: float) -> float:
+        """The frequency whose wavelength in the medium is ``wavelength``: ``phase_velocity / wavelength``."""
+        return self.phase_velocity / wavelength
 
     @property
     def is_lossless(self) -> bool:
@@ -113,8 +136,8 @@ class Surface:
     def __post_init__(self) -> None:
         if not isinstance(self.mesh, TriangleMesh):
             raise InputError(f"Surface.mesh must be a TriangleMesh; got {type(self.mesh).__name__}")
-        if not isinstance(self.material, (PEC, Impedance, TensorImpedance, LayerStack, CellImpedance,
-                                          CellTensorImpedance, CellMaterials)):
+        if not isinstance(self.material, (PEC, Impedance, TensorImpedance, LayerStack, TabulatedStack,
+                                          CellImpedance, CellTensorImpedance, CellMaterials)):
             raise InputError(f"unknown material {self.material!r}")
         if (isinstance(self.material, (CellImpedance, CellTensorImpedance, CellMaterials))
                 and len(self.material) != len(self.mesh)):
@@ -186,7 +209,7 @@ class Surface:
                              "(zero-area triangles are dropped on import: clean the mesh first)")
         if impedance_key is not None:
             return cls(tri, CellImpedance(data))
-        if any(isinstance(m, (TensorImpedance, LayerStack)) for m in materials.values()):
+        if any(isinstance(m, (TensorImpedance, LayerStack, TabulatedStack)) for m in materials.values()):
             return cls(tri, CellMaterials(data, materials))
         return cls(tri, CellImpedance.from_ids(data, materials))
 

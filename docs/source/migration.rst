@@ -65,8 +65,11 @@ Old to new
    * - ``cuda=True`` / ``cuda=False``
      - ``engine="auto"``, ``"drjit"`` or ``"numpy"``
    * - ``alpha=a, beta=b``
-     - ``medium=lem.Medium(...)``; both constants follow from frequency
-       and the material
+     - ``medium=lem.Medium(...)``, or a medium of :mod:`lyceanem.media`;
+       both constants follow from frequency and the material
+   * - ``calculate_atmospheric_propagation_constant(f_GHz, T_C, P_hPa, rho)``
+     - ``lem.media.Atmosphere(T_C + 273.15, P_hPa, rho).propagation_constant(f_GHz * 1e9)``,
+       or ``medium=lem.media.Atmosphere(...)`` on the model
    * - ``farfield_distance=20``
      - ``SphericalGrid(radius=None)`` for the true far field, or a radius
        for fields at that distance
@@ -85,6 +88,16 @@ Phase without ``beta``
     0.1 used a phase constant of :math:`2\pi` rad/m (a 1 m wavelength)
     when ``beta`` was not given. 0.2 takes it from the frequency or
     wavelength of the model.
+Atmospheric propagation constant
+    0.1's ``calculate_atmospheric_propagation_constant`` raised a
+    ``TypeError`` on every call, and its helpers were wrong: an older line
+    table, the line shape's :math:`f/f_i` counted twice, no dry continuum,
+    the water vapour pressure taken as 0.62 times the total pressure
+    (1.0 dB/km of oxygen absorption at 60 GHz instead of 14.5), and a
+    refractivity with pressure in pascals (:math:`n - 1 = 0.085` at sea
+    level instead of 0.00032). The wrappers return ITU-R P.676-13 and
+    P.453-14 values, and the water vapour functions take a
+    ``water_vapor_density`` (g/m³, default 7.5).
 Scattered fields
     0.1 re-launched the tangential part of the field arriving at each
     scatter point, scaled by a scattering coefficient. 0.2 induces

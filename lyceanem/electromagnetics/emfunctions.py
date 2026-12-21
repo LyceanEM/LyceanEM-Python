@@ -220,20 +220,97 @@ def Directivity(field_data):
     return field_data
 
 
-_ATMOSPHERE = ("0.2 has no atmospheric model yet; pass the attenuation and phase constants "
-               "through lyceanem.Medium, or alpha= and beta= on the model wrappers")
+# ----------------------------------------------------------------------------
+# Atmospheric propagation (ITU-R P.676), now lyceanem.media.Atmosphere
+# ----------------------------------------------------------------------------
+# 0.1 units: frequency in GHz, temperature in degC, pressure in hPa (taken here as the total
+# barometric pressure), water vapour density in g/m^3. 0.1's versions of these functions
+# had errors (see lyceanem.media.Atmosphere); the wrappers return the corrected values.
+def _air(temperature, pressure, water_vapor_density):
+    from .. import media
+    return media.Atmosphere(float(temperature) + 273.15, float(pressure), float(water_vapor_density))
+
+
+@L.deprecated("lyceanem.media.Atmosphere (the line tables are ITU-R P.676-13 Tables 1 and 2)")
+def oxygen_lines():
+    """The oxygen lines of ITU-R P.676-13 Table 1: rows of [f0 (GHz), a1, ..., a6]."""
+    from .. import media
+    return media._OXYGEN_LINES.tolist()
+
+
+@L.deprecated("lyceanem.media.Atmosphere (the line tables are ITU-R P.676-13 Tables 1 and 2)")
+def water_vapour_lines():
+    """The water vapour lines of ITU-R P.676-13 Table 2: rows of [f0 (GHz), b1, ..., b6]."""
+    from .. import media
+    return media._WATER_VAPOUR_LINES.tolist()
+
+
+@L.deprecated("lyceanem.media.Atmosphere(...).gas_refractivities(frequency)")
+def calculate_oxygen_attenuation(frequency, pressure, temperature, water_vapor_density=0.0):
+    """Specific attenuation of dry air (oxygen lines and dry continuum), dB/km [ITU-R P.676-13].
+
+    frequency in GHz, pressure in hPa, temperature in degC; ``water_vapor_density``
+    (g/m^3, new and optional) broadens the lines slightly.
+    """
+    from .. import media
+    n_dry, _ = _air(temperature, pressure, water_vapor_density).gas_refractivities(
+        np.asarray(frequency, float) * 1e9)
+    return -media.DB_KM_PER_GHZ_PPM * np.asarray(frequency, float) * np.imag(n_dry)
+
+
+@L.deprecated("lyceanem.media.Atmosphere(...).gas_refractivities(frequency)")
+def calculate_water_vapor_attenuation(frequency, pressure, temperature, water_vapor_density=7.5):
+    """Specific attenuation of water vapour, dB/km [ITU-R P.676-13].
+
+    frequency in GHz, pressure in hPa, temperature in degC; ``water_vapor_density``
+    in g/m^3 (new and optional: 0.1 had no humidity and guessed the vapour pressure).
+    """
+    from .. import media
+    _, n_wet = _air(temperature, pressure, water_vapor_density).gas_refractivities(
+        np.asarray(frequency, float) * 1e9)
+    return -media.DB_KM_PER_GHZ_PPM * np.asarray(frequency, float) * np.imag(n_wet)
+
+
+@L.deprecated("lyceanem.media.Atmosphere(...).attenuation_constant(frequency)")
+def calculate_total_gaseous_attenuation(frequency, pressure, temperature, water_vapor_density=7.5):
+    """Attenuation constant of clear air, Np/m (as 0.1) [ITU-R P.676-13].
+
+    frequency in GHz, pressure in hPa, temperature in degC, ``water_vapor_density`` in g/m^3.
+    """
+    return _air(temperature, pressure, water_vapor_density).attenuation_constant(
+        np.asarray(frequency, float) * 1e9)
+
+
+@L.deprecated("lyceanem.media.Atmosphere(...).phase_constant(frequency)")
+def calculate_phase_constant(frequency, temperature, pressure, water_vapor_density):
+    """Phase constant of clear air, rad/m [ITU-R P.453-14; ITU-R P.676-13 §3].
+
+    frequency in GHz, temperature in degC, pressure in hPa, water vapour density in g/m^3.
+    """
+    return _air(temperature, pressure, water_vapor_density).phase_constant(
+        np.asarray(frequency, float) * 1e9)
+
+
+@L.deprecated("lyceanem.media.Atmosphere(...).propagation_constant(frequency), "
+              "or pass medium=lyceanem.media.Atmosphere(...) to the model")
+def calculate_atmospheric_propagation_constant(frequency, temperature, pressure, water_vapor_density):
+    """gamma = alpha + j beta of clear air, Np/m and rad/m [ITU-R P.676-13; ITU-R P.453-14].
+
+    frequency in GHz, temperature in degC, pressure in hPa, water vapour density in g/m^3.
+    """
+    return _air(temperature, pressure, water_vapor_density).propagation_constant(
+        np.asarray(frequency, float) * 1e9)
+
+
 __getattr__ = L.not_carried(__name__, {
     "fresnel_zone": "it built a PyVista ellipsoid for plots and has no 0.2 equivalent",
     "transform_em": "geometryfunctions.mesh_rotate turns the field data of a mesh",
     "Meshio_Pattern": "use antenna_pattern.pattern_mesh(), or FarfieldPattern.to_meshio() in 0.2",
-    "oxygen_lines": _ATMOSPHERE, "water_vapour_lines": _ATMOSPHERE,
-    "calculate_oxygen_attenuation": _ATMOSPHERE,
-    "calculate_water_vapor_attenuation": _ATMOSPHERE,
-    "calculate_total_gaseous_attenuation": _ATMOSPHERE,
-    "calculate_phase_constant": _ATMOSPHERE,
-    "calculate_atmospheric_propagation_constant": _ATMOSPHERE,
 })
 
 __all__ = ["excitation_function", "update_electric_fields", "extract_electric_fields",
            "field_vectors", "field_magnitude_phase", "Exyz_to_EthetaEphi", "EthetaEphi_to_Exyz",
-           "PoyntingVector", "Directivity"]
+           "PoyntingVector", "Directivity", "oxygen_lines", "water_vapour_lines",
+           "calculate_oxygen_attenuation", "calculate_water_vapor_attenuation",
+           "calculate_total_gaseous_attenuation", "calculate_phase_constant",
+           "calculate_atmospheric_propagation_constant"]

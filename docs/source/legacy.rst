@@ -184,8 +184,13 @@ Wrapped names
      - ``excitation_function``, ``update_electric_fields``,
        ``extract_electric_fields``, ``field_vectors``,
        ``field_magnitude_phase``, ``Exyz_to_EthetaEphi``,
-       ``EthetaEphi_to_Exyz``, ``PoyntingVector``, ``Directivity``
-     - :meth:`lyceanem.PointSet.local_frames`, NumPy
+       ``EthetaEphi_to_Exyz``, ``PoyntingVector``, ``Directivity``;
+       ``oxygen_lines``, ``water_vapour_lines``,
+       ``calculate_oxygen_attenuation``, ``calculate_water_vapor_attenuation``,
+       ``calculate_total_gaseous_attenuation``, ``calculate_phase_constant``,
+       ``calculate_atmospheric_propagation_constant``
+     - :meth:`lyceanem.PointSet.local_frames`, NumPy;
+       :class:`lyceanem.media.Atmosphere`
    * - ``lyceanem.electromagnetics.beamforming``
      - ``WavefrontWeights``, ``ArbitaryCoherenceWeights``, ``EGCWeights``,
        ``directivity_transform``, ``MaximumDirectivityMap``,
@@ -223,8 +228,8 @@ what to use, on attribute access or ``from ... import``:
   (``MaximumDirectivityMapDiscrete``, ``WeightTruncation``,
   ``phase_resolution`` of 12 bits or fewer), the OAM and time-delay
   helpers, and the animated and 2D plots;
-* in ``electromagnetics.emfunctions``: the atmospheric attenuation
-  functions, ``fresnel_zone``, ``transform_em`` and ``Meshio_Pattern``;
+* in ``electromagnetics.emfunctions``: ``fresnel_zone``, ``transform_em``
+  and ``Meshio_Pattern``;
 * ``multiE=True`` together with ``elements=True`` in
   ``calculate_scattering``.
 

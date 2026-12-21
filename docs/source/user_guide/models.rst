@@ -23,7 +23,8 @@ type. The same keywords appear everywhere:
      - Include the direct path (default True). False isolates the
        scattered field.
    * - ``medium``
-     - :class:`~lyceanem.Medium`, default free space.
+     - :class:`~lyceanem.Medium` or a medium of :mod:`lyceanem.media`,
+       default free space.
    * - ``physics``
      - :class:`~lyceanem.Physics`: edge currents, creeping waves and
        forced-PEC mode. Default: physical optics only, PEC where no

@@ -10,7 +10,9 @@ with S the spectrum of s and H the transfer function from the aperture to
 each sink [AEE §1.4; Oppenheim & Schafer]. LyceanEM computes H at every FFT
 bin in the band in one sweep: geometry and visibility are traced once and
 shared by every frequency, and only the propagation constants change per
-batch (``core.physics.MediumSweep``).
+batch (``core.physics.MediumSweep``). A dispersive medium
+(:mod:`lyceanem.media`) or a conducting one has its own propagation
+constant and wave impedance at every bin.
 
 The record is periodic (circular convolution): make ``num_samples`` long
 enough that every path delay plus the waveform fits, or the late arrivals
@@ -84,8 +86,6 @@ def scattering(sources: Antenna | PointSet, sinks: PointSet, *, excitation: Exci
         raise InputError("num_samples must be at least len(signal)")
     if not sample_rate > 0:
         raise InputError("sample_rate must be positive")
-    if not medium.is_lossless and medium.conductivity:
-        raise NotSupportedError("time-domain models with a conducting medium are not supported yet")
     antenna = _as_antenna(sources)
     _check_sinks(sinks)
     own = solver is None
@@ -122,8 +122,8 @@ def _run(solver, antenna, sinks, excitation, s, n, sample_rate, environment, sca
         # geometry once, at the top frequency (only the currents depend on frequency)
         f_top = float(freqs.max())
         eta = complex(medium.wave_impedance(f_top))
-        geo = solver._geometry(antenna, excitation, environment, sc, medium.phase_velocity / f_top,
-                               eta)
+        lam_top = float(medium.wavelength(f_top))
+        geo = solver._geometry(antenna, excitation, environment, sc, lam_top, eta)
         ap = geo.aperture
         scene = solver._scene(geo.occluder_keys, geo.occluders)
         if not np.array_equal(sinks.origin, ap.origin) and scene is not None:
@@ -133,7 +133,7 @@ def _run(solver, antenna, sinks, excitation, s, n, sample_rate, environment, sca
         n_scat = sum(len(x.mesh) for x in geo.surfaces) if sc else 0
         # every hop's geometry is shared by all frequency chunks, so visibility masks pay off
         ctx = _Context(solver, plan, scene, geo.surfaces if sc else [], f_top, physics=ph,
-                       wavelength=medium.phase_velocity / f_top, occluders=geo.occluders)
+                       wavelength=lam_top, occluders=geo.occluders)
         step = solver._batch_step(plan, len(freqs), n_sink, n_scat, ctx.n_edge)
         ctx.repeats = -(-len(freqs) // step)
         H_f = np.zeros((len(freqs), n_sink, 3), complex)
@@ -142,17 +142,20 @@ def _run(solver, antenna, sinks, excitation, s, n, sample_rate, environment, sca
             H_f[c0:c1] = 0
             fc = freqs[c0:c1]
             nb = len(fc)
-            med = P.MediumSweep(xp, fc, eps_r=complex(medium.relative_permittivity),
-                                mu_r=complex(medium.relative_permeability))
+            # the medium at every frequency of the chunk: gamma and eta per batch, so a
+            # dispersive or conducting medium is exact bin by bin [AEE §1.4, §4.3]
+            med = P.MediumSweep(xp, fc, eps_r=np.asarray(medium.eps_r(fc), complex),
+                                mu_r=np.asarray(medium.mu_r(fc), complex))
             Js, Ms, centres = [], [], []
-            for f in fc:                               # currents per frequency (b * N + i)
-                E = np.asarray(excitation.resolve(ap, wavelength=medium.phase_velocity / f,
-                                                  radiator=antenna.radiator, eta=eta), complex)
-                J, Mc = aperture_currents(E, ap, antenna.radiator, eta)
+            for b, f in enumerate(fc):                 # currents per frequency (b * N + i)
+                eta_f = complex(med.eta_h[b])
+                E = np.asarray(excitation.resolve(ap, wavelength=float(medium.wavelength(f)),
+                                                  radiator=antenna.radiator, eta=eta_f), complex)
+                J, Mc = aperture_currents(E, ap, antenna.radiator, eta_f)
                 Js.append(J)
                 Ms.append(Mc)
                 if ctx.creep is not None:
-                    centres.append(_source_centre(ap.positions, ap.areas, J, Mc, eta))
+                    centres.append(_source_centre(ap.positions, ap.areas, J, Mc, eta_f))
             J = None if Js[0] is None else K.upload_currents(xp, np.concatenate(Js))
             Mc = None if Ms[0] is None else K.upload_currents(xp, np.concatenate(Ms))
             del Js, Ms

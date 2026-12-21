@@ -66,14 +66,26 @@ def check_literal(name: str, value: object, alias: object) -> None:
 
 
 def frequency_and_wavelength(frequency: float | None, wavelength: float | None,
-                             phase_velocity: float) -> tuple[float, float]:
-    """Exactly one of frequency (Hz) or wavelength (m); returns both."""
+                             medium) -> tuple[float, float]:
+    """Exactly one of frequency (Hz) or wavelength (m, in the medium); returns both.
+
+    ``medium`` is a :class:`~lyceanem.Medium` or a medium of
+    :mod:`lyceanem.media` (anything with ``wavelength`` and
+    ``frequency_for_wavelength``), or a phase velocity in m/s.
+    """
     if (frequency is None) == (wavelength is None):
         raise InputError("give exactly one of frequency or wavelength")
-    if frequency is not None:
-        if not frequency > 0:
-            raise InputError(f"frequency must be positive; got {frequency}")
-        return float(frequency), phase_velocity / float(frequency)
-    if not wavelength > 0:
+    if frequency is not None and not frequency > 0:
+        raise InputError(f"frequency must be positive; got {frequency}")
+    if wavelength is not None and not wavelength > 0:
         raise InputError(f"wavelength must be positive; got {wavelength}")
-    return phase_velocity / float(wavelength), float(wavelength)
+    if isinstance(medium, (int, float)):
+        if frequency is not None:
+            return float(frequency), medium / float(frequency)
+        return medium / float(wavelength), float(wavelength)
+    if not (hasattr(medium, "eps_r") and hasattr(medium, "wavelength")):
+        raise InputError(f"medium must be a lyceanem.Medium or a lyceanem.media medium; "
+                         f"got {type(medium).__name__}")
+    if frequency is not None:
+        return float(frequency), float(medium.wavelength(float(frequency)))
+    return float(medium.frequency_for_wavelength(float(wavelength))), float(wavelength)

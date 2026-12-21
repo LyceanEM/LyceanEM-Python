@@ -86,8 +86,9 @@ def aperture_currents(E: np.ndarray, aperture: PointSet, radiator: str, eta: com
 
 
 def _core_medium(xp, medium: Medium, frequency: float):
-    return P.Medium(xp, frequency, eps_r=medium.eps_r(frequency),
-                    mu_r=complex(medium.relative_permeability))
+    """The medium's constants at one frequency, for the kernels (any ``lyceanem.media`` medium too)."""
+    return P.Medium(xp, frequency, eps_r=complex(medium.eps_r(frequency)),
+                    mu_r=complex(medium.mu_r(frequency)))
 
 
 def _check_scattering(scattering: int, engine: Engine) -> int:
@@ -692,7 +693,7 @@ class Solver:
         for b, (_, la) in enumerate(launches):
             pl[b, :len(la["face"])] = la["q"] + lift * la["n1"]
         El, Hl = self._fields_at(ctx, src, J, Mc, nb, med, pl, ctx.scene)
-        eta = complex(med.eta_c)
+        etas = [complex(med.eta_h[b]) if med.per_batch else complex(med.eta_c) for b in range(nb)]
         Ef = np.zeros((F, 3), complex)
         Hf = np.zeros((F, 3), complex)
         for b, (s_face, la) in enumerate(launches):
@@ -700,7 +701,7 @@ class Solver:
             Ef[idx], Hf[idx] = Es[b], Hs[b]
             # the launch point sits on the shadow boundary, where the lift is across the ray:
             # no phase to move back
-            out[b] = CR.fock_current(body, ks[b], eta, s_face, la, El[b, :n], Hl[b, :n], Ef, Hf,
+            out[b] = CR.fock_current(body, ks[b], etas[b], s_face, la, El[b, :n], Hl[b, :n], Ef, Hf,
                                      centres[b], cs.threshold)[idx]
         return out
 
@@ -941,7 +942,7 @@ class Solver:
                  line_of_sight: bool = True, medium: Medium = FREE_SPACE,
                  physics: Optional[Physics] = None) -> FarfieldPattern:
         """Far-field pattern of an excited antenna; see :func:`lyceanem.farfield`."""
-        f, lam = V.frequency_and_wavelength(frequency, wavelength, medium.phase_velocity)
+        f, lam = V.frequency_and_wavelength(frequency, wavelength, medium)
         sc = _check_scattering(scattering, self.engine)
         ph = self._physics(physics)
         with self._running() as plan:
@@ -957,7 +958,7 @@ class Solver:
                           line_of_sight: bool = True, medium: Medium = FREE_SPACE,
                           physics: Optional[Physics] = None) -> ElementPatterns:
         """One pattern per aperture point; see :func:`lyceanem.element_farfields`."""
-        f, lam = V.frequency_and_wavelength(frequency, wavelength, medium.phase_velocity)
+        f, lam = V.frequency_and_wavelength(frequency, wavelength, medium)
         sc = _check_scattering(scattering, self.engine)
         ph = self._physics(physics)
         with self._running() as plan:
@@ -975,7 +976,7 @@ class Solver:
         """Fields at points; see :func:`lyceanem.scattering`."""
         antenna = _as_antenna(sources)
         _check_sinks(sinks)
-        f, lam = V.frequency_and_wavelength(frequency, wavelength, medium.phase_velocity)
+        f, lam = V.frequency_and_wavelength(frequency, wavelength, medium)
         sc = _check_scattering(scattering, self.engine)
         ph = self._physics(physics)
         with self._running() as plan:
@@ -993,7 +994,7 @@ class Solver:
         """Fields at every sink from every source point; see :func:`lyceanem.coupling`."""
         antenna = _as_antenna(sources)
         _check_sinks(sinks)
-        f, lam = V.frequency_and_wavelength(frequency, wavelength, medium.phase_velocity)
+        f, lam = V.frequency_and_wavelength(frequency, wavelength, medium)
         sc = _check_scattering(scattering, self.engine)
         ph = self._physics(physics)
         with self._running() as plan:
@@ -1008,7 +1009,7 @@ class Solver:
                             environment: Optional[Environment] = None,
                             medium: Medium = FREE_SPACE) -> ApertureProjection:
         """Visible projected aperture area per direction; see :func:`lyceanem.aperture_projection`."""
-        f, lam = V.frequency_and_wavelength(frequency, wavelength, medium.phase_velocity)
+        f, lam = V.frequency_and_wavelength(frequency, wavelength, medium)
         from .excitation import PerPoint
         with self._running() as plan:
             geo = self._geometry(antenna, PerPoint(np.zeros((len(antenna.aperture), 3))),
@@ -1033,7 +1034,7 @@ class Solver:
                        scattering: int = 1, medium: Medium = FREE_SPACE,
                        physics: Optional[Physics] = None) -> ScatteringMatrix:
         """Plane-wave monostatic scattering matrix; see :func:`lyceanem.monostatic_rcs`."""
-        f, lam = V.frequency_and_wavelength(frequency, wavelength, medium.phase_velocity)
+        f, lam = V.frequency_and_wavelength(frequency, wavelength, medium)
         sc = _check_scattering(scattering, self.engine)
         ph = self._physics(physics)
         if sc < 1:
@@ -1083,7 +1084,7 @@ class Solver:
                         medium: Medium = FREE_SPACE, physics: Optional[Physics] = None,
                         receive_shadowing: bool = True) -> MultistaticScatteringMatrix:
         """Bistatic scattering matrices for every transmit / receive pair; see :func:`lyceanem.multistatic_rcs`."""
-        f, lam = V.frequency_and_wavelength(frequency, wavelength, medium.phase_velocity)
+        f, lam = V.frequency_and_wavelength(frequency, wavelength, medium)
         sc = _check_scattering(scattering, self.engine)
         ph = self._physics(physics)
         if sc < 1:

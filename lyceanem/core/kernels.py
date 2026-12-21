@@ -428,14 +428,15 @@ def prepare_material(xp, material, med=None):
         sweep = getattr(med, "per_batch", False)
         freqs = np.atleast_1d(med.frequencies if sweep else med.frequency)
         gammas = np.atleast_1d(med.gamma_h if sweep else med.gamma_c)
+        etas = np.broadcast_to(med.eta_h if sweep else med.eta_c, gammas.shape)
         stacks = m["stacks"]
         cos_t = np.linspace(0.0, 1.0, P.N_THETA)
         g_te = np.zeros((len(freqs), max(len(stacks), 1), P.N_THETA), complex)
         g_tm = np.zeros_like(g_te)
-        for b, (f, g) in enumerate(zip(freqs, gammas)):
+        for b, (f, g, eta) in enumerate(zip(freqs, gammas, etas)):
             w = 2.0 * math.pi * f                                   # background eps_r, mu_r from gamma, eta
-            mu_b = g * med.eta_c / (1j * w * 1.25663706127e-6)
-            eps_b = g / (1j * w * 8.8541878188e-12 * med.eta_c)
+            mu_b = g * eta / (1j * w * 1.25663706127e-6)
+            eps_b = g / (1j * w * 8.8541878188e-12 * eta)
             for k, st in enumerate(stacks):
                 g_te[b, k], g_tm[b, k] = st.reflection(f, cos_t, eps_b, mu_b)
         Z = np.asarray(m["Z"], complex)

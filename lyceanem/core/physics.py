@@ -172,34 +172,45 @@ class MediumSweep:
     geometry and visibility are shared by every frequency and only the
     propagation constants change [AEE §4.3]. With exp(+j w t), each frequency
     is an independent time-harmonic solution, and a time series follows by
-    inverse Fourier transform of the sampled transfer function.
+    inverse Fourier transform of the sampled transfer function. A dispersive
+    medium (eps_r, mu_r per frequency) has gamma and eta per batch too.
     """
 
     per_batch = True
 
     def __init__(self, xp, frequencies, eps_r=1.0, mu_r=1.0):
+        """``eps_r`` and ``mu_r``: one value, or one per frequency (a dispersive medium)."""
         import numpy as np
         eps0, mu0 = 8.8541878188e-12, 1.25663706127e-6
         f = np.atleast_1d(np.asarray(frequencies, dtype=float))
         w = 2.0 * math.pi * f
-        eps = eps0 * complex(eps_r)
-        mu = mu0 * complex(mu_r)
+        eps = eps0 * np.broadcast_to(np.asarray(eps_r, dtype=complex), f.shape)
+        mu = mu0 * np.broadcast_to(np.asarray(mu_r, dtype=complex), f.shape)
         gamma = 1j * w * np.sqrt(mu * eps + 0j)
         gamma = np.where(gamma.real < 0, -gamma, gamma)
-        eta = complex(np.sqrt(mu / eps + 0j))
+        eta = np.sqrt(mu / eps + 0j)
         self.frequencies = f
         self.frequency = float(f.max())
         self.k_value = float(gamma.imag.max())
         self.gamma_h = gamma                      # host copies, complex128
-        self.eta_c = eta
+        self.eta_h = eta
+        self.eta_c = complex(eta[int(np.argmax(f))])     # at the top frequency, for host-side set-up
         self.alpha_a = xp.f(gamma.real)
         self.beta_a = xp.f(gamma.imag)
         self.gamma_a = xp.c(gamma)
         self.inv_gamma_a = xp.c(1.0 / gamma)
         self.neg_gamma_eta_a = xp.c(-gamma * eta)
         self.neg_gamma_over_eta_a = xp.c(-gamma / eta)
-        self.eta = xp.opaque_c(eta)               # frequency independent
-        self.inv_eta = xp.opaque_c(1.0 / eta)
+        # a dispersive medium has its own impedance at each frequency, gathered per lane;
+        # otherwise one opaque value serves every batch
+        self.uniform_eta = bool(np.all(eta == eta[0]))
+        if self.uniform_eta:
+            self.eta = xp.opaque_c(complex(eta[0]))
+            self.inv_eta = xp.opaque_c(1.0 / complex(eta[0]))
+        else:
+            self.eta = self.inv_eta = None
+            self.eta_a = xp.c(eta)
+            self.inv_eta_a = xp.c(1.0 / eta)
 
     def at(self, xp, b):
         return _MediumAt(xp, self, b)
@@ -218,8 +229,12 @@ class _MediumAt:
         self.inv_gamma = xp.gather_c(sweep.inv_gamma_a, b)
         self.neg_gamma_eta = xp.gather_c(sweep.neg_gamma_eta_a, b)
         self.neg_gamma_over_eta = xp.gather_c(sweep.neg_gamma_over_eta_a, b)
-        self.eta = sweep.eta
-        self.inv_eta = sweep.inv_eta
+        if sweep.uniform_eta:
+            self.eta = sweep.eta
+            self.inv_eta = sweep.inv_eta
+        else:
+            self.eta = xp.gather_c(sweep.eta_a, b)
+            self.inv_eta = xp.gather_c(sweep.inv_eta_a, b)
         self.frequency = sweep.frequency
         self.k_value = sweep.k_value
         self.eta_c = sweep.eta_c

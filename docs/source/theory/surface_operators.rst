@@ -92,6 +92,79 @@ run uses the table of each frequency bin. Validity: laterally uniform
 layers, radii of curvature large against the thickness and wavelength;
 transmission through the stack is not modelled.
 
+*Both sides of a stack.* :meth:`~lyceanem.LayerStack.two_port` gives, for a
+wave arriving on either side, the reflection coefficient and the
+transmission coefficient of tangential E through to the far face, as a
+:class:`~lyceanem.materials.TwoPort`. The reflection is carried outwards as
+above. The transmission follows in one forward pass: across each junction
+the tangential E is continuous, :math:`a(1+\Gamma_{out}) = a'(1+\Gamma_{in})`,
+and through each layer the forward wave gains :math:`e^{-jk_zd}`, so no
+growing exponential is formed [Chew ch. 2]. The models do not radiate the
+transmitted wave yet.
+
+*The root of* :math:`k_z`. In a half-space the wave must leave the
+interface. In a lossless background the tangential wavenumber is real and
+that is the root with :math:`\mathrm{Im}\,k_z \le 0`. In a lossy background
+a wave arriving at a real angle has a complex tangential wavenumber: it
+decays along the interface, and in a less lossy half-space below the
+critical angle the wave that leaves has :math:`\mathrm{Re}\,k_z > 0` and
+*grows* with depth. LyceanEM takes the root that the decaying one turns
+into as the background's loss is switched on (``_normal_wavenumber``).
+Looking up from soil of relative permittivity 4 - 0.2j into air this gives
+:math:`|\Gamma| = 0.33` at normal incidence; the decaying root, used up to
+0.2.2, gave 3.0.
+
+*A stack known by its response.* :class:`~lyceanem.TabulatedStack` takes
+the place of a layer stack when a surface is known by measurement or by a
+unit-cell simulation: complex reflection coefficients against frequency,
+at normal incidence or per angle and polarisation, with optional
+transmission coefficients for a sheet. The kernels tabulate it exactly as
+they tabulate a layer stack, at each frequency of a sweep, so it works in
+every model and at every bin of a time-domain run. Between the data it is
+linear in frequency and in :math:`\cos\theta`. Beyond them (oblique angles
+for normal-incidence data, angles past the last one given, evanescent
+waves) it keeps the equivalent impedance of the nearest data angle,
+:math:`Z_q = z_q(1+\Gamma_q)/(1-\Gamma_q)`: exact for a surface that is an
+impedance, right at grazing, and an approximation for a thick or spatially
+dispersive structure [Senior & Volakis 1995]. A sheet is split first into
+its even and odd halves, :math:`\Gamma \pm T`, each of which keeps its own
+impedance [Rojas & Pathak 1989]; that is exact for a resistive sheet.
+Checks (``tests/test_tabulated_stack.py``): tabulated on the kernels' own
+angle grid from a magnetic absorber, the fields through the solver equal
+the layer stack's to 1e-9, in the frequency and the time domain;
+normal-incidence data equal the impedance they stand for at every angle
+(1e-13); an absorber tabulated to 60° is within 5e-3 of its stack from
+there to grazing.
+
+*Beyond real angles.* :class:`~lyceanem.materials.SurfaceModel` is the same
+material against the tangential wavenumber :math:`k_t`, at and beyond
+grazing and at complex :math:`k_t`: its two-port from either side, the
+equivalent (Leontovich) impedance per polarisation [Senior & Volakis
+1995], the even and odd half-wall impedances of a symmetric sheet [Rojas &
+Pathak 1989] and its bound surface waves. It takes every material: a
+conductor, an impedance, a layer stack, and a tensor impedance, for which
+each quantity also depends on the direction of travel along the surface
+(``phi_deg``, from the tensor's axis). A tensor's two-port carries the
+full reflection matrix above, cross-polar terms included; its equivalent
+impedances are the diagonal terms of :math:`\mathbf{Z}` in the wave's
+frame, with ``cross_coupling`` measuring what they leave out; and its
+surface waves are the roots of :math:`\det(\mathbf{Z}+\mathbf{Z}_w)=0`
+that decay away from the face. One triangle of a per-cell material has its
+own model. Edge currents and creeping waves on materials will read it.
+
+Checks of the two-port (``tests/test_two_port.py``,
+``tests/test_normal_wavenumber.py``): 240 random stacks, lossy, with
+sheets, on a conductor, a half-space or the background, against an
+independent chain-matrix cascade (1e-10); the slab formulas of ITU-R
+P.2040 (1e-11); power conservation and reciprocity (1e-11); the surface
+waves of a grounded slab against its dispersion equations (1e-10); the
+reflection matrix of 40 random passive tensors, reciprocal or not, for any
+axis, direction and tangential wavenumber, against a matrix built
+independently (1e-11), and against the specular return of a tensor plate
+through the solver (1e-9); and a
+line source buried 10 wavelengths in lossy ground, seen from the air,
+against its exact spectral integral (-37 dB; 0 dB with the 0.2.2 root).
+
 Checks (``tests/validate_physics.py``): the recursion gives the Fresnel
 coefficients of a half-space (1e-16) and the earlier prototype's absorber
 table; plates reproduce :math:`-\Gamma_{TE}`, :math:`-\Gamma_{TM}` of three

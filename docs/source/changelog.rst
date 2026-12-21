@@ -90,6 +90,21 @@ Holographic beamforming on surfaces
     the profile's own targets, or any function of an operator's fields. The
     search is exact coordinate descent on the scattering operator, never
     worse than rounding. Gallery example 15.
+Propagation media from ITU-R Recommendations
+    :mod:`lyceanem.media` defines frequency-dependent media that every
+    model, :class:`~lyceanem.Layer` and :class:`~lyceanem.LayerStack`
+    backing accepts: :class:`~lyceanem.media.Atmosphere` (gaseous
+    absorption and dispersion line by line, ITU-R P.676-13, on the static
+    refractivity of ITU-R P.453-14; reference atmosphere of ITU-R P.835-7;
+    relative humidity), :class:`~lyceanem.media.Cloud` (cloud and fog,
+    ITU-R P.840-9), :class:`~lyceanem.media.Rain` (ITU-R P.838-3),
+    :class:`~lyceanem.media.Water`, :class:`~lyceanem.media.SeaWater` and
+    :class:`~lyceanem.media.Ice` (ITU-R P.527-6), and
+    :class:`~lyceanem.media.BuildingMaterial` (ITU-R P.2040-4). Dilute media
+    add (``Atmosphere() + Rain(25)``). Time-domain models now evaluate the
+    medium at every bin, which also allows conducting media there. 0.1's
+    atmospheric functions are wrapped again, corrected. User guide
+    :doc:`user_guide/media`.
 Memory
     Every model is chunked over outputs, scatter samples and batches to fit
     a memory budget (``memory_limit=``, :func:`~lyceanem.set_memory_limit`,
@@ -135,6 +150,27 @@ Python versions
     macOS. Python 3.10, which reached end of life in October 2026, is no
     longer supported; pip on 3.10 installs the newest release that still
     supported it.
+Both sides of a layer stack
+    :meth:`~lyceanem.LayerStack.two_port` gives reflection and transmission
+    for a wave arriving on either side of a stack, and
+    ``backing="background"`` names the medium on the other side
+    (``"free_space"`` still works). :class:`~lyceanem.materials.SurfaceModel`
+    is a material against tangential wavenumber, beyond grazing: equivalent
+    impedances, the even and odd halves of a symmetric wall, and bound
+    surface waves. It takes conductors, impedances, layer stacks and tensor
+    impedances (with the direction of travel, and the cross-polar
+    reflection), and single triangles of the per-cell materials. This is the shared material layer for transmission and
+    for edge currents and creeping waves on materials; the models do not
+    radiate the transmitted wave yet.
+Materials from measured or simulated reflection
+    :class:`~lyceanem.TabulatedStack` defines a surface by its complex
+    reflection coefficient against frequency, at normal incidence or per
+    angle and polarisation, with optional transmission for a sheet: a
+    metamaterial absorber, an artificial magnetic conductor, a
+    frequency-selective surface. It goes wherever a
+    :class:`~lyceanem.LayerStack` does, including
+    :class:`~lyceanem.CellMaterials`, and works in every model and at every
+    bin of a time-domain run.
 Fixed
     :class:`~lyceanem.LayerStack` in a lossy background medium, with a
     half-space backing that is less lossy (for example looking up from wet

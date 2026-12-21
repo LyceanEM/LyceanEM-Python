@@ -181,6 +181,16 @@ Traceability
      - E_t = Z J: J = 2 (Z + Z_w)⁻¹ E_inc, Z_w = diag(η cos θ, η / cos θ) in the (TM, TE) frame; stack: generalised reflection coefficient of tangential E carried outwards layer by layer, tabulated in cos θ per frequency
      - Senior & Volakis 1995 §2; Hoppe & Rahmat-Samii 1995; Chew ch. 2; Orfanidis ch. 6–7; AEE §5.5
      - ``tests/test_physics.py`` (materials, impedance): Fresnel half-space 1e-16; plates = −Γ of three stacks 5e-6 and the tensor reflection matrix 2e-13; mixed mesh = its parts 1e-15; time domain = frequency domain 8e-14; impedance plates against the exact two-sided strip 0.3 dB (main lobe), 1.3 dB (first sidelobe)
+   * - Two-ports of layer stacks and the spectral surface model
+     - ``lyceanem.materials.LayerStack.two_port``, ``TwoPort``, ``_ladder``, ``_normal_wavenumber``, ``SurfaceModel``
+     - Γ carried outwards from the far side and T forwards by continuity of tangential E (or H) at each junction, with no growing exponential; k_z on the root that leaves the interface, which in a lossy background is the decaying root continued as the loss is switched on; input impedance formed inside the first layer, exact at grazing; even and odd halves of a symmetric wall; surface-wave poles of Γ beyond k; tensor impedances by direction of travel, Γ = (Z′ − Z_w)(Z′ + Z_w)⁻¹ in the (TM, TE) frame of the wave, with their surface waves from det(Z′ + Z_w) = 0
+     - Chew ch. 2; Orfanidis ch. 6–7; Senior & Volakis 1995; Hoppe & Rahmat-Samii 1995; Rojas & Pathak 1989; ITU-R P.2040-4
+     - ``tests/test_two_port.py``: 240 random stacks against a chain-matrix cascade 1e-10; ITU-R P.2040 slab 1e-11; power and reciprocity 1e-11; grounded-slab TM₀ and TE₁ against their dispersion equations 1e-10; tensor reflection matrix against an independent construction 1e-11 and against a tensor plate through the solver 1e-9; ``tests/test_normal_wavenumber.py``: 0.2.2 bit for bit in lossless backgrounds; a buried line source seen from the air against its spectral integral, −37 dB (0 dB with the 0.2.2 root)
+   * - Surfaces tabulated by their reflection coefficient
+     - ``lyceanem.materials.TabulatedStack``, ``kernels.prepare_material``
+     - Γ_TE, Γ_TM (and T) against frequency and angle, linear in f and cos θ; beyond the data the equivalent impedance of the nearest angle is kept, Γ_TE = (q(1+G) − a(1−G))/(q(1+G) + a(1−G)), Γ_TM = (a(1+G) − q(1−G))/(a(1+G) + q(1−G)); a sheet through its even and odd halves Γ ± T; the same tables as a layer stack in the kernels
+     - Senior & Volakis 1995; Rojas & Pathak 1989; Chew ch. 2
+     - ``tests/test_tabulated_stack.py``: equals the stack it was tabulated from through the solver, frequency and time domain, 1e-9; normal-incidence data = the impedance at every angle 1e-13; resistive sheet with transmission exact at every angle 1e-12; absorber tabulated to 60° within 5e-3 to grazing
    * - Exact 2-D references for impedance bodies
      - ``tests/validate_physics.py``: ``sheet_strip``, ``ibc_tm``, ``ibc_cylinder``
      - Two-sided impedance sheet = resistive sheet R = Z/2 + conductive sheet R* = 1/(2Z), decoupled on a plane; boundary integral equation for E_t = Z n̂ × H; cylinder series; other polarisation by duality Z → η²/Z
@@ -266,6 +276,46 @@ Traceability
      - TM_r Debye potential of a radial dipole outside a PEC sphere; bistatic Mie amplitudes S₁, S₂
      - Harrington §6-9; Bohren & Huffman 1983 §4.4; DLMF §14.10
      - Reference only; the dipole series without the sphere equals the package's propagator to 4e-11
+   * - Gaseous absorption and dispersion (clear air)
+     - ``lyceanem.media.Atmosphere``, ``_gas_refractivity``, ``_line_sum``
+     - N = N₀ + N′(f) − jN″(f): 44 O₂ and 35 H₂O van Vleck–Weisskopf lines (Zeeman and Doppler widths, O₂ interference), Debye and N₂ dry continuum; γ = jk₀(1 + 10⁻⁶N)
+     - ITU-R P.676-13 Annex 1 §1, §3; Liebe 1989; AEE §4.3
+     - ``tests/test_media.py``: ITU-R SG3 validation examples 1–350 GHz, γ_o and γ_w to 1e-10; 60 GHz link through the solver loses 2 km × P.676 to 1e-6
+   * - Static refractivity and humidity
+     - ``lyceanem.media.static_refractivity``, ``saturation_vapour_pressure``, ``Atmosphere.from_relative_humidity``
+     - N₀ = 77.6 p/T + 72 e/T + 3.75×10⁵ e/T²; e = ρT/216.7; e_s with enhancement factor over water and ice
+     - ITU-R P.453-14 §1
+     - ``tests/test_media.py``: N₀ against the formula; humidity round trip
+   * - Reference atmosphere
+     - ``lyceanem.media.reference_atmosphere``, ``Atmosphere.standard``
+     - U.S. Standard Atmosphere 1976 layers in geopotential height, fitted 86–100 km; ρ = 7.5 e^(−h/2 km) to a mixing ratio of 2×10⁻⁶
+     - ITU-R P.835-7 Annex 1 §1
+     - ``tests/test_media.py``: layer bases to 1e-5, continuity, vapour floor
+   * - Clouds and fog
+     - ``lyceanem.media.Cloud``
+     - Clausius–Mossotti refractivity N = 1.5 ρ_l (ε_w − 1)/(ε_w + 2) of Rayleigh droplets with the double-Debye ε_w; Im N gives K_l ρ_l exactly
+     - ITU-R P.840-9 Annex 1 §2; Liebe et al. 1991; van de Hulst 1957 ch. 6
+     - ``tests/test_media.py``: K_l against an independent transcription to 1e-12; attenuation = K_l ρ_l
+   * - Rain
+     - ``lyceanem.media.Rain``, ``rain_coefficients``
+     - γ_R = kR^α with k, α from the fits for path elevation and polarisation tilt; coherent-wave extinction as N″ (N′ = 0)
+     - ITU-R P.838-3; van de Hulst 1957 ch. 4
+     - ``tests/test_media.py``: ITU-R SG3 validation examples, k and α to 1e-6, γ_R to 1e-7
+   * - Water, sea water, ice
+     - ``lyceanem.media.Water``, ``SeaWater``, ``Ice``, ``sea_water_conductivity``
+     - Double-Debye water with salinity corrections and ionic conductivity σ/(ωε₀); ice ε′ = 3.1884 + 9.1×10⁻⁴t, ε″ = A/f + Bf
+     - ITU-R P.527-6 Annex 1 §5.1
+     - ``tests/test_media.py``: σ(15 °C, 35) = 4.2914 S/m (standard sea water); static ε of water; conduction-dominated loss at 10 MHz
+   * - Building materials
+     - ``lyceanem.media.BuildingMaterial``
+     - ε′ = af^b, σ = cf^d, ε_r = ε′ − jσ/(ωε₀); indicative ranges warn, ground types limited to 1–10 GHz
+     - ITU-R P.2040-4 Table 3
+     - ``tests/test_media.py``: concrete at 10 GHz; floorboard against MathWorks' P.2040-3 implementation
+   * - Dispersive media in models
+     - ``lyceanem._validate.frequency_and_wavelength``, ``physics.MediumSweep``, ``lyceanem.Layer(medium=...)``
+     - Each model frequency uses ε_r(f), μ_r(f); a sweep carries γ and η per frequency (per-lane gather); wavelength from β(f) = 2π/λ by Newton's method
+     - AEE §1.4, §4.3
+     - ``tests/test_media.py``: two-tone time-domain run in a dispersive and in a conducting medium = frequency-domain runs to 1e-9; layer stack with a medium = constant layer at that frequency
    * - LyceanEM 0.1 wrappers
      - ``lyceanem.legacy`` and the 0.1 import paths (``lyceanem.models``, ``lyceanem.electromagnetics``, ``lyceanem.geometry``)
      - Linear models, so 0.1's RMS amplitudes pass through (S = \|E\|²/η); a 0.1 source as an electric current element J = −2E/η; vertex area rule (a third of each triangle); medium from α and β, ε_r = −(γ/k₀)²; wavefront and focusing phase weights
@@ -279,7 +329,8 @@ waves on impedance surfaces and with a uniform caustic correction
 1975]; shooting and bouncing rays [Ling et al. 1989]; layer stacks
 [AEE §5.5; Orfanidis ch. 6–7];
 analytic near-singular integration [Wilton et al. 1984; Graglia 1993];
-atmospheric and ionospheric path terms [ITU-R P.676, P.618, P.531]; embedded
+slant-path integration through a layered atmosphere [ITU-R P.676-13 Annex 1
+§2.2; ITU-R P.835-7] and ionospheric path terms [ITU-R P.618, P.531]; embedded
 element patterns [Pozar 1994].
 
 Bibliography
@@ -315,6 +366,8 @@ Books
 **[Michaeli 1987]** A. Michaeli, "Equivalent currents for second-order diffraction by the edges of perfectly conducting polygonal surfaces", *IEEE Trans. Antennas Propag.*, 35(2), 183–190, 1987.
 
 **[Senior & Volakis 1995]** T. B. A. Senior and J. L. Volakis, *Approximate Boundary Conditions in Electromagnetics*, IEE, 1995.
+
+**[Rojas & Pathak 1989]** R. G. Rojas and P. H. Pathak, "Diffraction of EM waves by a dielectric/ferrite half-plane and related configurations", *IEEE Trans. Antennas Propag.* 37(6), 751–763, 1989, doi:10.1109/8.29362.
 
 **[Knott et al.]** E. F. Knott, J. F. Shaeffer and M. T. Tuley, *Radar Cross Section*, 2nd ed., Artech House, 1993 (SciTech reprint).
 
@@ -404,7 +457,21 @@ Standards
 
 **[IEEE Std 1502]** IEEE Recommended Practice for Radar Cross-Section Test Procedures, IEEE Std 1502-2020.
 
-**[ITU-R P.676]** Attenuation by atmospheric gases.
+**[ITU-R P.676-13]** Recommendation ITU-R P.676-13 (08/2022), *Attenuation by atmospheric gases and related effects*, ITU, Geneva; Annex 1 §1 (line-by-line specific attenuation, Tables 1–2), §3 (dispersive effects). Earlier editions are cited as [ITU-R P.676].
+
+**[ITU-R P.453-14]** Recommendation ITU-R P.453-14 (08/2019), *The radio refractive index: its formula and refractivity data*, ITU, Geneva; §1.
+
+**[ITU-R P.835-7]** Recommendation ITU-R P.835-7 (08/2024), *Reference atmospheres*, ITU, Geneva; Annex 1 §1 (mean annual global reference atmosphere).
+
+**[ITU-R P.838-3]** Recommendation ITU-R P.838-3 (03/2005), *Specific attenuation model for rain for use in prediction methods*, ITU, Geneva.
+
+**[ITU-R P.840-9]** Recommendation ITU-R P.840-9 (08/2023), *Attenuation due to clouds and fog*, ITU, Geneva; Annex 1 §2.
+
+**[ITU-R P.527-6]** Recommendation ITU-R P.527-6 (09/2021), *Electrical characteristics of the surface of the Earth*, ITU, Geneva; Annex 1 §5.1 (water, sea water, ice).
+
+**[ITU-R P.2040-4]** Recommendation ITU-R P.2040-4 (09/2025), *Effects of building materials and structures on radio-wave propagation in the range of 1 MHz to 450 GHz*, ITU, Geneva; Table 3.
+
+**[ITU-R P.676]** Attenuation by atmospheric gases (any edition).
 
 **[ITU-R P.618]** Propagation data and prediction methods for Earth–space telecommunication systems (rain, scintillation).
 
@@ -429,6 +496,12 @@ Standards
 **[Peterson et al. 1998]** A. F. Peterson, S. L. Ray and R. Mittra, *Computational Methods for Electromagnetics*, IEEE Press, 1998; §2.1 (TM scattering from PEC cylinders by the EFIE).
 
 **[Fock 1965]** V. A. Fock, *Electromagnetic Diffraction and Propagation Problems*, Pergamon Press, 1965.
+
+**[Liebe 1989]** H. J. Liebe, "MPM—an atmospheric millimeter-wave propagation model", *Int. J. Infrared Millim. Waves* 10(6), 631–650, 1989.
+
+**[Liebe et al. 1991]** H. J. Liebe, G. A. Hufford and T. Manabe, "A model for the complex permittivity of water at frequencies below 1 THz", *Int. J. Infrared Millim. Waves* 12(7), 659–675, 1991.
+
+**[van de Hulst 1957]** H. C. van de Hulst, *Light Scattering by Small Particles*, Wiley, 1957 (Dover, 1981); ch. 4 (extinction and the forward-scattering theorem), ch. 6 (particles small compared with the wavelength).
 
 **[Bohren & Huffman 1983]** C. F. Bohren and D. R. Huffman, *Absorption and Scattering of Light by Small Particles*, Wiley, 1983; ch. 4 (Mie theory).
 

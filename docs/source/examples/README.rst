@@ -9,10 +9,10 @@ of it ray tests. With Dr.Jit the same scripts run in seconds, so raise the
 resolutions freely.
 
 The first eight are the LyceanEM 0.1 examples rewritten for the new API.
-Examples 9 to 15 are new: radar cross section, space-to-ground power
-beaming, edge and creeping-wave scattering, surface materials, and
+Examples 9 to 16 are new: radar cross section, space-to-ground power
+beaming, edge and creeping-wave scattering, surface materials,
 holographic metasurfaces with gradient-based optimisation and quantised
-weights. Example 14 needs Dr.Jit.
+weights, and propagation media from ITU-R Recommendations. Example 14 needs Dr.Jit.
 
 Every figure is a PyVista window: scenes, meshes and 3D patterns can be
 turned and zoomed, and line graphs are PyVista charts. Each call returns
@@ -67,6 +67,9 @@ graphs are images.
        phase range with amplitude levels and a library of measured states,
        for target peaks and nulls with importance weights and for a full
        target map
+   * - 16
+     - Clear air, fog and rain from ITU-R Recommendations: specific
+       attenuation, dispersion, altitude, a 60 GHz link and a concrete wall
 
 Gallery
 -------

@@ -61,7 +61,17 @@ Scene
 .. autoclass:: lyceanem.Layer
 
 .. autoclass:: lyceanem.LayerStack
-   :members: reflection
+   :members: reflection, two_port
+
+.. autoclass:: lyceanem.TabulatedStack
+   :members: reflection, two_port, transmits
+
+.. autoclass:: lyceanem.materials.TwoPort
+
+.. autoclass:: lyceanem.materials.SurfaceModel
+   :members:
+
+.. autoclass:: lyceanem.materials.SurfaceWave
 
 .. autoclass:: lyceanem.CellMaterials
 
@@ -70,6 +80,15 @@ Scene
 
 .. autoclass:: lyceanem.Medium
    :members:
+
+Propagation media
+-----------------
+
+.. automodule:: lyceanem.media
+   :members: Atmosphere, Cloud, Rain, Water, SeaWater, Ice, BuildingMaterial, Mixture,
+             DispersiveMedium, DiluteMedium, atmospheric_propagation_constant,
+             reference_atmosphere, static_refractivity, saturation_vapour_pressure,
+             rain_coefficients, sea_water_conductivity
 
 Excitations and grids
 ---------------------

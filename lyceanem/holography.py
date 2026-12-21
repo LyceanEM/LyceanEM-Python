@@ -1178,7 +1178,7 @@ def holographic_beamforming(surface: TriangleMesh | Surface, illumination: Plane
         raise InputError("excitation goes with an Antenna illumination, not a PlaneWave")
     if not dynamic_range_db > 0:
         raise InputError(f"dynamic_range_db must be positive; got {dynamic_range_db}")
-    f, lam = V.frequency_and_wavelength(frequency, wavelength, medium.phase_velocity)
+    f, lam = V.frequency_and_wavelength(frequency, wavelength, medium)
     k = 2 * math.pi / lam
 
     samples = mesh.samples()
@@ -2405,7 +2405,7 @@ def scattering_operator(surface: TriangleMesh | Surface, illumination: PlaneWave
     if not isinstance(mesh, TriangleMesh):
         raise InputError(f"surface must be a TriangleMesh or Surface; got {type(surface).__name__}")
     V.check_literal("radiator", radiator, Radiator)
-    f, lam = V.frequency_and_wavelength(frequency, wavelength, medium.phase_velocity)
+    f, lam = V.frequency_and_wavelength(frequency, wavelength, medium)
     samples = mesh.samples()
     u = _tangent_axes(samples.normals, np.asarray(reference_axis, float))
     v = np.cross(samples.normals, u)

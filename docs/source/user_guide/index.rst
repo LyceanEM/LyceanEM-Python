@@ -11,6 +11,7 @@ object; :doc:`concepts` sets out the conventions every page relies on.
    geometry
    antennas
    environments
+   media
    models
    results
    plotting
