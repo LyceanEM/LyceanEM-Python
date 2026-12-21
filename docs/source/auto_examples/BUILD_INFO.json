@@ -1,0 +1,29 @@
+{
+  "commit": "80e46d4136bc7a4973681118485cfd2f231c09d0",
+  "dirty": false,
+  "date": "2026-12-21",
+  "engine": "numpy",
+  "precision": "double",
+  "device": "",
+  "full_commit": "49a631cfd9ac4942d33ade57e03b2d3e5d4be686",
+  "full_date": "2026-12-16",
+  "examples": "all",
+  "interactive_maps": false,
+  "max_scene_mb": 8.0,
+  "versions": {
+    "lyceanem": "0.2.3.dev3",
+    "numpy": "2.2.6",
+    "scipy": "1.18.1",
+    "pyvista": "0.49.3",
+    "vtk": "9.7.2",
+    "trame-pyvista": "0.1.7",
+    "trame-vtk": "2.11.16",
+    "sphinx": "9.2.0",
+    "sphinx-gallery": "0.21.0",
+    "sphinx-design": "0.7.0",
+    "drjit": "1.5.0",
+    "mitsuba": "3.9.1"
+  },
+  "python": "3.13.18",
+  "status": "complete"
+}

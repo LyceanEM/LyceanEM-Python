@@ -1,0 +1,751 @@
+{
+ "ball": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem.primitives",
+   "module_short": "lyceanem",
+   "name": "TriangleMesh"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem",
+   "module_short": "lyceanem",
+   "name": "TriangleMesh"
+  }
+ ],
+ "bistatic": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "numpy",
+   "module_short": "numpy",
+   "name": "ndarray"
+  }
+ ],
+ "can": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem.primitives",
+   "module_short": "lyceanem",
+   "name": "TriangleMesh"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem",
+   "module_short": "lyceanem",
+   "name": "TriangleMesh"
+  }
+ ],
+ "can.centroids": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem.primitives",
+   "module_short": "lyceanem",
+   "name": "TriangleMesh.centroids"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem",
+   "module_short": "lyceanem",
+   "name": "TriangleMesh.centroids"
+  }
+ ],
+ "el": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "numpy",
+   "module_short": "numpy",
+   "name": "ndarray"
+  }
+ ],
+ "exact": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "builtins",
+   "module_short": "builtins",
+   "name": "list"
+  }
+ ],
+ "exact.append": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "builtins",
+   "module_short": "builtins",
+   "name": "builtin_function_or_method"
+  }
+ ],
+ "fock": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "builtins",
+   "module_short": "builtins",
+   "name": "list"
+  }
+ ],
+ "fock.append": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "builtins",
+   "module_short": "builtins",
+   "name": "builtin_function_or_method"
+  }
+ ],
+ "frequency": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "builtins",
+   "module_short": "builtins",
+   "name": "float"
+  }
+ ],
+ "full": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem.materials",
+   "module_short": "lyceanem",
+   "name": "Physics"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem",
+   "module_short": "lyceanem",
+   "name": "Physics"
+  }
+ ],
+ "ka": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "numpy",
+   "module_short": "numpy",
+   "name": "ndarray"
+  }
+ ],
+ "lam": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "builtins",
+   "module_short": "builtins",
+   "name": "float"
+  }
+ ],
+ "lem.C0": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "builtins",
+   "module_short": "builtins",
+   "name": "float"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem",
+   "module_short": "lyceanem",
+   "name": "C0"
+  }
+ ],
+ "lem.CellImpedance": [
+  {
+   "is_class": true,
+   "is_explicit": false,
+   "module": "lyceanem.materials",
+   "module_short": "lyceanem",
+   "name": "CellImpedance"
+  },
+  {
+   "is_class": true,
+   "is_explicit": false,
+   "module": "lyceanem",
+   "module_short": "lyceanem",
+   "name": "CellImpedance"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem",
+   "module_short": "lyceanem",
+   "name": "CellImpedance"
+  }
+ ],
+ "lem.Physics": [
+  {
+   "is_class": true,
+   "is_explicit": false,
+   "module": "lyceanem.materials",
+   "module_short": "lyceanem",
+   "name": "Physics"
+  },
+  {
+   "is_class": true,
+   "is_explicit": false,
+   "module": "lyceanem",
+   "module_short": "lyceanem",
+   "name": "Physics"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem",
+   "module_short": "lyceanem",
+   "name": "Physics"
+  }
+ ],
+ "lem.Surface": [
+  {
+   "is_class": true,
+   "is_explicit": false,
+   "module": "lyceanem.scene",
+   "module_short": "lyceanem",
+   "name": "Surface"
+  },
+  {
+   "is_class": true,
+   "is_explicit": false,
+   "module": "lyceanem",
+   "module_short": "lyceanem",
+   "name": "Surface"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem",
+   "module_short": "lyceanem",
+   "name": "Surface"
+  }
+ ],
+ "lem.mesh.cylinder": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "builtins",
+   "module_short": "builtins",
+   "name": "function"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem.mesh",
+   "module_short": "lyceanem.mesh",
+   "name": "cylinder"
+  }
+ ],
+ "lem.mesh.plate": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "builtins",
+   "module_short": "builtins",
+   "name": "function"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem.mesh",
+   "module_short": "lyceanem.mesh",
+   "name": "plate"
+  }
+ ],
+ "lem.mesh.sphere": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "builtins",
+   "module_short": "builtins",
+   "name": "function"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem.mesh",
+   "module_short": "lyceanem.mesh",
+   "name": "sphere"
+  }
+ ],
+ "lem.monostatic_rcs": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "builtins",
+   "module_short": "builtins",
+   "name": "function"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem",
+   "module_short": "lyceanem",
+   "name": "monostatic_rcs"
+  }
+ ],
+ "lem.multistatic_rcs": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "builtins",
+   "module_short": "builtins",
+   "name": "function"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem",
+   "module_short": "lyceanem",
+   "name": "multistatic_rcs"
+  }
+ ],
+ "lem.plotting.line_chart": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "builtins",
+   "module_short": "builtins",
+   "name": "function"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem.plotting",
+   "module_short": "lyceanem.plotting",
+   "name": "line_chart"
+  }
+ ],
+ "lem.plotting.plot_scene": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "builtins",
+   "module_short": "builtins",
+   "name": "function"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem.plotting",
+   "module_short": "lyceanem.plotting",
+   "name": "plot_scene"
+  }
+ ],
+ "looks": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "builtins",
+   "module_short": "builtins",
+   "name": "dict"
+  }
+ ],
+ "lyceanem.CellImpedance": [
+  {
+   "is_class": false,
+   "is_explicit": true,
+   "module": "lyceanem",
+   "module_short": "lyceanem",
+   "name": "CellImpedance"
+  }
+ ],
+ "lyceanem.Physics": [
+  {
+   "is_class": false,
+   "is_explicit": true,
+   "module": "lyceanem",
+   "module_short": "lyceanem",
+   "name": "Physics"
+  }
+ ],
+ "lyceanem.multistatic_rcs": [
+  {
+   "is_class": false,
+   "is_explicit": true,
+   "module": "lyceanem",
+   "module_short": "lyceanem",
+   "name": "multistatic_rcs"
+  }
+ ],
+ "mie_backscatter": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "builtins",
+   "module_short": "builtins",
+   "name": "function"
+  }
+ ],
+ "np.abs": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "numpy",
+   "module_short": "numpy",
+   "name": "ufunc"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "numpy",
+   "module_short": "numpy",
+   "name": "abs"
+  }
+ ],
+ "np.arange": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "builtins",
+   "module_short": "builtins",
+   "name": "builtin_function_or_method"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "numpy",
+   "module_short": "numpy",
+   "name": "arange"
+  }
+ ],
+ "np.array": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "builtins",
+   "module_short": "builtins",
+   "name": "builtin_function_or_method"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "numpy",
+   "module_short": "numpy",
+   "name": "array"
+  }
+ ],
+ "np.linspace": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "numpy",
+   "module_short": "numpy",
+   "name": "_ArrayFunctionDispatcher"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "numpy",
+   "module_short": "numpy",
+   "name": "linspace"
+  }
+ ],
+ "np.log10": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "numpy",
+   "module_short": "numpy",
+   "name": "ufunc"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "numpy",
+   "module_short": "numpy",
+   "name": "log10"
+  }
+ ],
+ "np.pi": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "builtins",
+   "module_short": "builtins",
+   "name": "float"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "numpy",
+   "module_short": "numpy",
+   "name": "pi"
+  }
+ ],
+ "np.sum": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "numpy",
+   "module_short": "numpy",
+   "name": "_ArrayFunctionDispatcher"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "numpy",
+   "module_short": "numpy",
+   "name": "sum"
+  }
+ ],
+ "np.zeros": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "builtins",
+   "module_short": "builtins",
+   "name": "builtin_function_or_method"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "numpy",
+   "module_short": "numpy",
+   "name": "zeros"
+  }
+ ],
+ "one": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "builtins",
+   "module_short": "builtins",
+   "name": "dict"
+  }
+ ],
+ "optics": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "builtins",
+   "module_short": "builtins",
+   "name": "list"
+  }
+ ],
+ "optics.append": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "builtins",
+   "module_short": "builtins",
+   "name": "builtin_function_or_method"
+  }
+ ],
+ "pair": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "builtins",
+   "module_short": "builtins",
+   "name": "dict"
+  }
+ ],
+ "plate": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem.primitives",
+   "module_short": "lyceanem",
+   "name": "TriangleMesh"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem",
+   "module_short": "lyceanem",
+   "name": "TriangleMesh"
+  }
+ ],
+ "po": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem.results",
+   "module_short": "lyceanem",
+   "name": "ScatteringMatrix"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem",
+   "module_short": "lyceanem",
+   "name": "ScatteringMatrix"
+  }
+ ],
+ "po.rcs": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem.results",
+   "module_short": "lyceanem",
+   "name": "ScatteringMatrix.rcs"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem",
+   "module_short": "lyceanem",
+   "name": "ScatteringMatrix.rcs"
+  }
+ ],
+ "ptd": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem.results",
+   "module_short": "lyceanem",
+   "name": "ScatteringMatrix"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem",
+   "module_short": "lyceanem",
+   "name": "ScatteringMatrix"
+  }
+ ],
+ "ptd.rcs": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem.results",
+   "module_short": "lyceanem",
+   "name": "ScatteringMatrix.rcs"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem",
+   "module_short": "lyceanem",
+   "name": "ScatteringMatrix.rcs"
+  }
+ ],
+ "radius": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "builtins",
+   "module_short": "builtins",
+   "name": "float"
+  }
+ ],
+ "spherical_jn": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "builtins",
+   "module_short": "builtins",
+   "name": "function"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "scipy.special",
+   "module_short": "scipy.special",
+   "name": "spherical_jn"
+  }
+ ],
+ "spherical_yn": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "builtins",
+   "module_short": "builtins",
+   "name": "function"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "scipy.special",
+   "module_short": "scipy.special",
+   "name": "spherical_yn"
+  }
+ ],
+ "sweep": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "builtins",
+   "module_short": "builtins",
+   "name": "dict"
+  }
+ ],
+ "target": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem.scene",
+   "module_short": "lyceanem",
+   "name": "Surface"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem",
+   "module_short": "lyceanem",
+   "name": "Surface"
+  }
+ ],
+ "target.mesh": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem.primitives",
+   "module_short": "lyceanem",
+   "name": "TriangleMesh"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem",
+   "module_short": "lyceanem",
+   "name": "TriangleMesh"
+  }
+ ],
+ "theta": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "numpy",
+   "module_short": "numpy",
+   "name": "ndarray"
+  }
+ ],
+ "wavelength": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "builtins",
+   "module_short": "builtins",
+   "name": "float"
+  }
+ ],
+ "x": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "numpy",
+   "module_short": "numpy",
+   "name": "float64"
+  }
+ ],
+ "z": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "numpy",
+   "module_short": "numpy",
+   "name": "ndarray"
+  }
+ ]
+}

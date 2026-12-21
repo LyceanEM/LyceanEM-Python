@@ -1,0 +1,1104 @@
+{
+ "N": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "numpy",
+   "module_short": "numpy",
+   "name": "ndarray"
+  }
+ ],
+ "N.real": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "numpy",
+   "module_short": "numpy",
+   "name": "ndarray"
+  }
+ ],
+ "air": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem.media",
+   "module_short": "lyceanem.media",
+   "name": "Atmosphere"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem",
+   "module_short": "lyceanem",
+   "name": "Atmosphere"
+  }
+ ],
+ "air.phase_constant": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem.media",
+   "module_short": "lyceanem.media",
+   "name": "Atmosphere.phase_constant"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem",
+   "module_short": "lyceanem",
+   "name": "Atmosphere.phase_constant"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem.media",
+   "module_short": "lyceanem.media",
+   "name": "DiluteMedium.phase_constant"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem",
+   "module_short": "lyceanem",
+   "name": "DiluteMedium.phase_constant"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem.media",
+   "module_short": "lyceanem.media",
+   "name": "DispersiveMedium.phase_constant"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem",
+   "module_short": "lyceanem",
+   "name": "DispersiveMedium.phase_constant"
+  }
+ ],
+ "air.refractivity": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem.media",
+   "module_short": "lyceanem.media",
+   "name": "Atmosphere.refractivity"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem",
+   "module_short": "lyceanem",
+   "name": "Atmosphere.refractivity"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem.media",
+   "module_short": "lyceanem.media",
+   "name": "DiluteMedium.refractivity"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem",
+   "module_short": "lyceanem",
+   "name": "DiluteMedium.refractivity"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem.media",
+   "module_short": "lyceanem.media",
+   "name": "DispersiveMedium.refractivity"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem",
+   "module_short": "lyceanem",
+   "name": "DispersiveMedium.refractivity"
+  }
+ ],
+ "air.specific_attenuation": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem.media",
+   "module_short": "lyceanem.media",
+   "name": "Atmosphere.specific_attenuation"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem",
+   "module_short": "lyceanem",
+   "name": "Atmosphere.specific_attenuation"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem.media",
+   "module_short": "lyceanem.media",
+   "name": "DiluteMedium.specific_attenuation"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem",
+   "module_short": "lyceanem",
+   "name": "DiluteMedium.specific_attenuation"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem.media",
+   "module_short": "lyceanem.media",
+   "name": "DispersiveMedium.specific_attenuation"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem",
+   "module_short": "lyceanem",
+   "name": "DispersiveMedium.specific_attenuation"
+  }
+ ],
+ "angles": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "numpy",
+   "module_short": "numpy",
+   "name": "ndarray"
+  }
+ ],
+ "aperture": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem.primitives",
+   "module_short": "lyceanem",
+   "name": "PointSet"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem",
+   "module_short": "lyceanem",
+   "name": "PointSet"
+  }
+ ],
+ "att": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "builtins",
+   "module_short": "builtins",
+   "name": "list"
+  }
+ ],
+ "cos_t": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "numpy",
+   "module_short": "numpy",
+   "name": "ndarray"
+  }
+ ],
+ "drop": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "numpy",
+   "module_short": "numpy",
+   "name": "float64"
+  }
+ ],
+ "excess": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "builtins",
+   "module_short": "builtins",
+   "name": "float"
+  }
+ ],
+ "f": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "numpy",
+   "module_short": "numpy",
+   "name": "ndarray"
+  }
+ ],
+ "f0": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "builtins",
+   "module_short": "builtins",
+   "name": "float"
+  }
+ ],
+ "f_fog": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "numpy",
+   "module_short": "numpy",
+   "name": "ndarray"
+  }
+ ],
+ "field": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem.results",
+   "module_short": "lyceanem",
+   "name": "FieldAtPoints"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem",
+   "module_short": "lyceanem",
+   "name": "FieldAtPoints"
+  }
+ ],
+ "field.e": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "numpy",
+   "module_short": "numpy",
+   "name": "ndarray"
+  }
+ ],
+ "fog": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem.media",
+   "module_short": "lyceanem.media",
+   "name": "Mixture"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem",
+   "module_short": "lyceanem",
+   "name": "Mixture"
+  }
+ ],
+ "fog.specific_attenuation": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem.media",
+   "module_short": "lyceanem.media",
+   "name": "Mixture.specific_attenuation"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem",
+   "module_short": "lyceanem",
+   "name": "Mixture.specific_attenuation"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem.media",
+   "module_short": "lyceanem.media",
+   "name": "DiluteMedium.specific_attenuation"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem",
+   "module_short": "lyceanem",
+   "name": "DiluteMedium.specific_attenuation"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem.media",
+   "module_short": "lyceanem.media",
+   "name": "DispersiveMedium.specific_attenuation"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem",
+   "module_short": "lyceanem",
+   "name": "DispersiveMedium.specific_attenuation"
+  }
+ ],
+ "h": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "numpy",
+   "module_short": "numpy",
+   "name": "ndarray"
+  }
+ ],
+ "lem.C0": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "builtins",
+   "module_short": "builtins",
+   "name": "float"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem",
+   "module_short": "lyceanem",
+   "name": "C0"
+  }
+ ],
+ "lem.Layer": [
+  {
+   "is_class": true,
+   "is_explicit": false,
+   "module": "lyceanem.materials",
+   "module_short": "lyceanem",
+   "name": "Layer"
+  },
+  {
+   "is_class": true,
+   "is_explicit": false,
+   "module": "lyceanem",
+   "module_short": "lyceanem",
+   "name": "Layer"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem",
+   "module_short": "lyceanem",
+   "name": "Layer"
+  }
+ ],
+ "lem.LayerStack": [
+  {
+   "is_class": true,
+   "is_explicit": false,
+   "module": "lyceanem.materials",
+   "module_short": "lyceanem",
+   "name": "LayerStack"
+  },
+  {
+   "is_class": true,
+   "is_explicit": false,
+   "module": "lyceanem",
+   "module_short": "lyceanem",
+   "name": "LayerStack"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem",
+   "module_short": "lyceanem",
+   "name": "LayerStack"
+  }
+ ],
+ "lem.PointSet": [
+  {
+   "is_class": true,
+   "is_explicit": false,
+   "module": "lyceanem.primitives",
+   "module_short": "lyceanem",
+   "name": "PointSet"
+  },
+  {
+   "is_class": true,
+   "is_explicit": false,
+   "module": "lyceanem",
+   "module_short": "lyceanem",
+   "name": "PointSet"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem",
+   "module_short": "lyceanem",
+   "name": "PointSet"
+  }
+ ],
+ "lem.Uniform": [
+  {
+   "is_class": true,
+   "is_explicit": false,
+   "module": "lyceanem.excitation",
+   "module_short": "lyceanem",
+   "name": "Uniform"
+  },
+  {
+   "is_class": true,
+   "is_explicit": false,
+   "module": "lyceanem",
+   "module_short": "lyceanem",
+   "name": "Uniform"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem",
+   "module_short": "lyceanem",
+   "name": "Uniform"
+  }
+ ],
+ "lem.mesh.aperture_grid": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "builtins",
+   "module_short": "builtins",
+   "name": "function"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem.mesh",
+   "module_short": "lyceanem.mesh",
+   "name": "aperture_grid"
+  }
+ ],
+ "lem.plotting.line_chart": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "builtins",
+   "module_short": "builtins",
+   "name": "function"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem.plotting",
+   "module_short": "lyceanem.plotting",
+   "name": "line_chart"
+  }
+ ],
+ "lem.scattering": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "builtins",
+   "module_short": "builtins",
+   "name": "function"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem",
+   "module_short": "lyceanem",
+   "name": "scattering"
+  }
+ ],
+ "lines": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "builtins",
+   "module_short": "builtins",
+   "name": "dict"
+  }
+ ],
+ "media.Atmosphere": [
+  {
+   "is_class": true,
+   "is_explicit": false,
+   "module": "lyceanem.media",
+   "module_short": "lyceanem.media",
+   "name": "Atmosphere"
+  },
+  {
+   "is_class": true,
+   "is_explicit": false,
+   "module": "lyceanem",
+   "module_short": "lyceanem",
+   "name": "Atmosphere"
+  },
+  {
+   "is_class": true,
+   "is_explicit": false,
+   "module": "lyceanem.media",
+   "module_short": "lyceanem.media",
+   "name": "DiluteMedium"
+  },
+  {
+   "is_class": true,
+   "is_explicit": false,
+   "module": "lyceanem",
+   "module_short": "lyceanem",
+   "name": "DiluteMedium"
+  },
+  {
+   "is_class": true,
+   "is_explicit": false,
+   "module": "lyceanem.media",
+   "module_short": "lyceanem.media",
+   "name": "DispersiveMedium"
+  },
+  {
+   "is_class": true,
+   "is_explicit": false,
+   "module": "lyceanem",
+   "module_short": "lyceanem",
+   "name": "DispersiveMedium"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem.media",
+   "module_short": "lyceanem.media",
+   "name": "Atmosphere"
+  }
+ ],
+ "media.Atmosphere.standard": [
+  {
+   "is_class": true,
+   "is_explicit": false,
+   "module": "lyceanem.media",
+   "module_short": "lyceanem.media",
+   "name": "Atmosphere.standard"
+  },
+  {
+   "is_class": true,
+   "is_explicit": false,
+   "module": "lyceanem",
+   "module_short": "lyceanem",
+   "name": "Atmosphere.standard"
+  },
+  {
+   "is_class": true,
+   "is_explicit": false,
+   "module": "lyceanem.media",
+   "module_short": "lyceanem.media",
+   "name": "DiluteMedium.standard"
+  },
+  {
+   "is_class": true,
+   "is_explicit": false,
+   "module": "lyceanem",
+   "module_short": "lyceanem",
+   "name": "DiluteMedium.standard"
+  },
+  {
+   "is_class": true,
+   "is_explicit": false,
+   "module": "lyceanem.media",
+   "module_short": "lyceanem.media",
+   "name": "DispersiveMedium.standard"
+  },
+  {
+   "is_class": true,
+   "is_explicit": false,
+   "module": "lyceanem",
+   "module_short": "lyceanem",
+   "name": "DispersiveMedium.standard"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem.media.Atmosphere",
+   "module_short": "lyceanem.media.Atmosphere",
+   "name": "standard"
+  }
+ ],
+ "media.BuildingMaterial": [
+  {
+   "is_class": true,
+   "is_explicit": false,
+   "module": "lyceanem.media",
+   "module_short": "lyceanem.media",
+   "name": "BuildingMaterial"
+  },
+  {
+   "is_class": true,
+   "is_explicit": false,
+   "module": "lyceanem",
+   "module_short": "lyceanem",
+   "name": "BuildingMaterial"
+  },
+  {
+   "is_class": true,
+   "is_explicit": false,
+   "module": "lyceanem.media",
+   "module_short": "lyceanem.media",
+   "name": "DispersiveMedium"
+  },
+  {
+   "is_class": true,
+   "is_explicit": false,
+   "module": "lyceanem",
+   "module_short": "lyceanem",
+   "name": "DispersiveMedium"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem.media",
+   "module_short": "lyceanem.media",
+   "name": "BuildingMaterial"
+  }
+ ],
+ "media.Cloud": [
+  {
+   "is_class": true,
+   "is_explicit": false,
+   "module": "lyceanem.media",
+   "module_short": "lyceanem.media",
+   "name": "Cloud"
+  },
+  {
+   "is_class": true,
+   "is_explicit": false,
+   "module": "lyceanem",
+   "module_short": "lyceanem",
+   "name": "Cloud"
+  },
+  {
+   "is_class": true,
+   "is_explicit": false,
+   "module": "lyceanem.media",
+   "module_short": "lyceanem.media",
+   "name": "DiluteMedium"
+  },
+  {
+   "is_class": true,
+   "is_explicit": false,
+   "module": "lyceanem",
+   "module_short": "lyceanem",
+   "name": "DiluteMedium"
+  },
+  {
+   "is_class": true,
+   "is_explicit": false,
+   "module": "lyceanem.media",
+   "module_short": "lyceanem.media",
+   "name": "DispersiveMedium"
+  },
+  {
+   "is_class": true,
+   "is_explicit": false,
+   "module": "lyceanem",
+   "module_short": "lyceanem",
+   "name": "DispersiveMedium"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem.media",
+   "module_short": "lyceanem.media",
+   "name": "Cloud"
+  }
+ ],
+ "media.Rain": [
+  {
+   "is_class": true,
+   "is_explicit": false,
+   "module": "lyceanem.media",
+   "module_short": "lyceanem.media",
+   "name": "Rain"
+  },
+  {
+   "is_class": true,
+   "is_explicit": false,
+   "module": "lyceanem",
+   "module_short": "lyceanem",
+   "name": "Rain"
+  },
+  {
+   "is_class": true,
+   "is_explicit": false,
+   "module": "lyceanem.media",
+   "module_short": "lyceanem.media",
+   "name": "DiluteMedium"
+  },
+  {
+   "is_class": true,
+   "is_explicit": false,
+   "module": "lyceanem",
+   "module_short": "lyceanem",
+   "name": "DiluteMedium"
+  },
+  {
+   "is_class": true,
+   "is_explicit": false,
+   "module": "lyceanem.media",
+   "module_short": "lyceanem.media",
+   "name": "DispersiveMedium"
+  },
+  {
+   "is_class": true,
+   "is_explicit": false,
+   "module": "lyceanem",
+   "module_short": "lyceanem",
+   "name": "DispersiveMedium"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem.media",
+   "module_short": "lyceanem.media",
+   "name": "Rain"
+  }
+ ],
+ "medium": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem.media",
+   "module_short": "lyceanem.media",
+   "name": "Mixture"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem",
+   "module_short": "lyceanem",
+   "name": "Mixture"
+  }
+ ],
+ "medium.specific_attenuation": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem.media",
+   "module_short": "lyceanem.media",
+   "name": "Mixture.specific_attenuation"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem",
+   "module_short": "lyceanem",
+   "name": "Mixture.specific_attenuation"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem.media",
+   "module_short": "lyceanem.media",
+   "name": "DiluteMedium.specific_attenuation"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem",
+   "module_short": "lyceanem",
+   "name": "DiluteMedium.specific_attenuation"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem.media",
+   "module_short": "lyceanem.media",
+   "name": "DispersiveMedium.specific_attenuation"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem",
+   "module_short": "lyceanem",
+   "name": "DispersiveMedium.specific_attenuation"
+  }
+ ],
+ "name": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "builtins",
+   "module_short": "builtins",
+   "name": "str"
+  }
+ ],
+ "np.abs": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "numpy",
+   "module_short": "numpy",
+   "name": "ufunc"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "numpy",
+   "module_short": "numpy",
+   "name": "abs"
+  }
+ ],
+ "np.array": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "builtins",
+   "module_short": "builtins",
+   "name": "builtin_function_or_method"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "numpy",
+   "module_short": "numpy",
+   "name": "array"
+  }
+ ],
+ "np.cos": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "numpy",
+   "module_short": "numpy",
+   "name": "ufunc"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "numpy",
+   "module_short": "numpy",
+   "name": "cos"
+  }
+ ],
+ "np.linalg.norm": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "numpy",
+   "module_short": "numpy",
+   "name": "_ArrayFunctionDispatcher"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "numpy.linalg",
+   "module_short": "numpy.linalg",
+   "name": "norm"
+  }
+ ],
+ "np.linspace": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "numpy",
+   "module_short": "numpy",
+   "name": "_ArrayFunctionDispatcher"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "numpy",
+   "module_short": "numpy",
+   "name": "linspace"
+  }
+ ],
+ "np.log10": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "numpy",
+   "module_short": "numpy",
+   "name": "ufunc"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "numpy",
+   "module_short": "numpy",
+   "name": "log10"
+  }
+ ],
+ "np.pi": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "builtins",
+   "module_short": "builtins",
+   "name": "float"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "numpy",
+   "module_short": "numpy",
+   "name": "pi"
+  }
+ ],
+ "np.radians": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "numpy",
+   "module_short": "numpy",
+   "name": "ufunc"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "numpy",
+   "module_short": "numpy",
+   "name": "radians"
+  }
+ ],
+ "np.tile": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "numpy",
+   "module_short": "numpy",
+   "name": "_ArrayFunctionDispatcher"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "numpy",
+   "module_short": "numpy",
+   "name": "tile"
+  }
+ ],
+ "rain": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem.media",
+   "module_short": "lyceanem.media",
+   "name": "Mixture"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem",
+   "module_short": "lyceanem",
+   "name": "Mixture"
+  }
+ ],
+ "rain.specific_attenuation": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem.media",
+   "module_short": "lyceanem.media",
+   "name": "Mixture.specific_attenuation"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem",
+   "module_short": "lyceanem",
+   "name": "Mixture.specific_attenuation"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem.media",
+   "module_short": "lyceanem.media",
+   "name": "DiluteMedium.specific_attenuation"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem",
+   "module_short": "lyceanem",
+   "name": "DiluteMedium.specific_attenuation"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem.media",
+   "module_short": "lyceanem.media",
+   "name": "DispersiveMedium.specific_attenuation"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem",
+   "module_short": "lyceanem",
+   "name": "DispersiveMedium.specific_attenuation"
+  }
+ ],
+ "receivers": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem.primitives",
+   "module_short": "lyceanem",
+   "name": "PointSet"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem",
+   "module_short": "lyceanem",
+   "name": "PointSet"
+  }
+ ],
+ "te": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "numpy",
+   "module_short": "numpy",
+   "name": "ndarray"
+  }
+ ],
+ "tm": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "numpy",
+   "module_short": "numpy",
+   "name": "ndarray"
+  }
+ ],
+ "wall": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem.materials",
+   "module_short": "lyceanem",
+   "name": "LayerStack"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem",
+   "module_short": "lyceanem",
+   "name": "LayerStack"
+  }
+ ],
+ "wall.reflection": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem.materials",
+   "module_short": "lyceanem",
+   "name": "LayerStack.reflection"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem",
+   "module_short": "lyceanem",
+   "name": "LayerStack.reflection"
+  }
+ ],
+ "wavelength": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "builtins",
+   "module_short": "builtins",
+   "name": "float"
+  }
+ ]
+}

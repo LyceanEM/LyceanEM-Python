@@ -1,0 +1,627 @@
+{
+ "antenna": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem.scene",
+   "module_short": "lyceanem",
+   "name": "Antenna"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem",
+   "module_short": "lyceanem",
+   "name": "Antenna"
+  }
+ ],
+ "aperture": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem.primitives",
+   "module_short": "lyceanem",
+   "name": "PointSet"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem",
+   "module_short": "lyceanem",
+   "name": "PointSet"
+  }
+ ],
+ "beam": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem.results",
+   "module_short": "lyceanem",
+   "name": "FarfieldPattern"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem",
+   "module_short": "lyceanem",
+   "name": "FarfieldPattern"
+  }
+ ],
+ "beam.max_directivity": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem.results",
+   "module_short": "lyceanem",
+   "name": "FarfieldPattern.max_directivity"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem",
+   "module_short": "lyceanem",
+   "name": "FarfieldPattern.max_directivity"
+  }
+ ],
+ "beam.peak_direction_deg": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem.results",
+   "module_short": "lyceanem",
+   "name": "FarfieldPattern.peak_direction_deg"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem",
+   "module_short": "lyceanem",
+   "name": "FarfieldPattern.peak_direction_deg"
+  }
+ ],
+ "beam.plot": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem.results",
+   "module_short": "lyceanem",
+   "name": "FarfieldPattern.plot"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem",
+   "module_short": "lyceanem",
+   "name": "FarfieldPattern.plot"
+  }
+ ],
+ "beamforming.egc_weights": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "builtins",
+   "module_short": "builtins",
+   "name": "function"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem.beamforming",
+   "module_short": "lyceanem.beamforming",
+   "name": "egc_weights"
+  }
+ ],
+ "beamforming.maximum_directivity_map": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "builtins",
+   "module_short": "builtins",
+   "name": "function"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem.beamforming",
+   "module_short": "lyceanem.beamforming",
+   "name": "maximum_directivity_map"
+  }
+ ],
+ "beamforming.wavefront_weights": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "builtins",
+   "module_short": "builtins",
+   "name": "function"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem.beamforming",
+   "module_short": "lyceanem.beamforming",
+   "name": "wavefront_weights"
+  }
+ ],
+ "body": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem.primitives",
+   "module_short": "lyceanem",
+   "name": "TriangleMesh"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem",
+   "module_short": "lyceanem",
+   "name": "TriangleMesh"
+  }
+ ],
+ "dmap": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem.results",
+   "module_short": "lyceanem",
+   "name": "DirectivityMap"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem",
+   "module_short": "lyceanem",
+   "name": "DirectivityMap"
+  }
+ ],
+ "dmap.d_total.max": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "builtins",
+   "module_short": "builtins",
+   "name": "builtin_function_or_method"
+  }
+ ],
+ "dmap.plot": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem.results",
+   "module_short": "lyceanem",
+   "name": "DirectivityMap.plot"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem",
+   "module_short": "lyceanem",
+   "name": "DirectivityMap.plot"
+  }
+ ],
+ "dmap.steering_efficiency": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem.results",
+   "module_short": "lyceanem",
+   "name": "DirectivityMap.steering_efficiency"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem",
+   "module_short": "lyceanem",
+   "name": "DirectivityMap.steering_efficiency"
+  }
+ ],
+ "elements": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem.results",
+   "module_short": "lyceanem",
+   "name": "ElementPatterns"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem",
+   "module_short": "lyceanem",
+   "name": "ElementPatterns"
+  }
+ ],
+ "elements.beamform": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem.results",
+   "module_short": "lyceanem",
+   "name": "ElementPatterns.beamform"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem",
+   "module_short": "lyceanem",
+   "name": "ElementPatterns.beamform"
+  }
+ ],
+ "elements.e_theta.shape": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "builtins",
+   "module_short": "builtins",
+   "name": "tuple"
+  }
+ ],
+ "elements.positions": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "numpy",
+   "module_short": "numpy",
+   "name": "ndarray"
+  }
+ ],
+ "frequency": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "builtins",
+   "module_short": "builtins",
+   "name": "float"
+  }
+ ],
+ "grid": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem.grids",
+   "module_short": "lyceanem",
+   "name": "SphericalGrid"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem",
+   "module_short": "lyceanem",
+   "name": "SphericalGrid"
+  }
+ ],
+ "lem.Antenna": [
+  {
+   "is_class": true,
+   "is_explicit": false,
+   "module": "lyceanem.scene",
+   "module_short": "lyceanem",
+   "name": "Antenna"
+  },
+  {
+   "is_class": true,
+   "is_explicit": false,
+   "module": "lyceanem",
+   "module_short": "lyceanem",
+   "name": "Antenna"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem",
+   "module_short": "lyceanem",
+   "name": "Antenna"
+  }
+ ],
+ "lem.C0": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "builtins",
+   "module_short": "builtins",
+   "name": "float"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem",
+   "module_short": "lyceanem",
+   "name": "C0"
+  }
+ ],
+ "lem.SphericalGrid.regular": [
+  {
+   "is_class": true,
+   "is_explicit": false,
+   "module": "lyceanem.grids",
+   "module_short": "lyceanem",
+   "name": "SphericalGrid.regular"
+  },
+  {
+   "is_class": true,
+   "is_explicit": false,
+   "module": "lyceanem",
+   "module_short": "lyceanem",
+   "name": "SphericalGrid.regular"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem.SphericalGrid",
+   "module_short": "lyceanem.SphericalGrid",
+   "name": "regular"
+  }
+ ],
+ "lem.Uniform": [
+  {
+   "is_class": true,
+   "is_explicit": false,
+   "module": "lyceanem.excitation",
+   "module_short": "lyceanem",
+   "name": "Uniform"
+  },
+  {
+   "is_class": true,
+   "is_explicit": false,
+   "module": "lyceanem",
+   "module_short": "lyceanem",
+   "name": "Uniform"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem",
+   "module_short": "lyceanem",
+   "name": "Uniform"
+  }
+ ],
+ "lem.data.uav_demo": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "builtins",
+   "module_short": "builtins",
+   "name": "function"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem.data",
+   "module_short": "lyceanem.data",
+   "name": "uav_demo"
+  }
+ ],
+ "lem.element_farfields": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "builtins",
+   "module_short": "builtins",
+   "name": "function"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem",
+   "module_short": "lyceanem",
+   "name": "element_farfields"
+  }
+ ],
+ "lem.plotting.plot_pattern_3d": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "builtins",
+   "module_short": "builtins",
+   "name": "function"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem.plotting",
+   "module_short": "lyceanem.plotting",
+   "name": "plot_pattern_3d"
+  }
+ ],
+ "lem.plotting.plot_scene": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "builtins",
+   "module_short": "builtins",
+   "name": "function"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "lyceanem.plotting",
+   "module_short": "lyceanem.plotting",
+   "name": "plot_scene"
+  }
+ ],
+ "lyceanem.ElementPatterns": [
+  {
+   "is_class": false,
+   "is_explicit": true,
+   "module": "lyceanem",
+   "module_short": "lyceanem",
+   "name": "ElementPatterns"
+  }
+ ],
+ "lyceanem.element_farfields": [
+  {
+   "is_class": false,
+   "is_explicit": true,
+   "module": "lyceanem",
+   "module_short": "lyceanem",
+   "name": "element_farfields"
+  }
+ ],
+ "np.log10": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "numpy",
+   "module_short": "numpy",
+   "name": "ufunc"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "numpy",
+   "module_short": "numpy",
+   "name": "log10"
+  }
+ ],
+ "pl": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "pyvista.plotting.plotter",
+   "module_short": "pyvista",
+   "name": "Plotter"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "pyvista.plotting",
+   "module_short": "pyvista",
+   "name": "Plotter"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "pyvista",
+   "module_short": "pyvista",
+   "name": "Plotter"
+  }
+ ],
+ "pl.show": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "pyvista.plotting.plotter",
+   "module_short": "pyvista",
+   "name": "Plotter.show"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "pyvista.plotting",
+   "module_short": "pyvista",
+   "name": "Plotter.show"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "pyvista",
+   "module_short": "pyvista",
+   "name": "Plotter.show"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "pyvista.core.utilities.misc",
+   "module_short": "pyvista.core.utilities.misc",
+   "name": "_NoNewAttrMixin.show"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "pyvista.core.utilities",
+   "module_short": "pyvista.core.utilities",
+   "name": "_NoNewAttrMixin.show"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "pyvista.core",
+   "module_short": "pyvista.core",
+   "name": "_NoNewAttrMixin.show"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "pyvista",
+   "module_short": "pyvista",
+   "name": "_NoNewAttrMixin.show"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "pyvista.plotting.plotter",
+   "module_short": "pyvista.plotting.plotter",
+   "name": "BasePlotter.show"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "pyvista.plotting",
+   "module_short": "pyvista.plotting",
+   "name": "BasePlotter.show"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "pyvista",
+   "module_short": "pyvista",
+   "name": "BasePlotter.show"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "pyvista.core.utilities.misc",
+   "module_short": "pyvista.core.utilities.misc",
+   "name": "_BoundsSizeMixin.show"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "pyvista.core.utilities",
+   "module_short": "pyvista.core.utilities",
+   "name": "_BoundsSizeMixin.show"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "pyvista.core",
+   "module_short": "pyvista.core",
+   "name": "_BoundsSizeMixin.show"
+  },
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "pyvista",
+   "module_short": "pyvista",
+   "name": "_BoundsSizeMixin.show"
+  }
+ ],
+ "w": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "numpy",
+   "module_short": "numpy",
+   "name": "ndarray"
+  }
+ ],
+ "w_egc": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "numpy",
+   "module_short": "numpy",
+   "name": "ndarray"
+  }
+ ],
+ "wavelength": [
+  {
+   "is_class": false,
+   "is_explicit": false,
+   "module": "builtins",
+   "module_short": "builtins",
+   "name": "float"
+  }
+ ]
+}
